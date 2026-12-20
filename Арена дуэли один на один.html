@@ -1,0 +1,2525 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Арена дуэли один на один</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: #0b1020;
+      color: #f8fafc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: manipulation;
+    }
+
+    input, button {
+      font-family: inherit;
+    }
+
+    input.fighter-name-input {
+      user-select: text;
+      -webkit-user-select: text;
+      -webkit-touch-callout: default;
+      touch-action: manipulation;
+    }
+
+    .custom-scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 999px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+
+    .arena-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #0b1020;
+      touch-action: none;
+    }
+
+    .wheel-pointer {
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-top: 22px solid #facc15;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+    }
+
+    .touch-zone {
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .touch-btn-active {
+      transform: scale(0.92);
+      filter: brightness(1.3);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+  <div id="app" class="relative w-full h-full overflow-hidden flex flex-col">
+
+    <!-- MENU SCREEN -->
+    <section
+      id="menuScreen"
+      class="relative w-full h-full overflow-y-auto custom-scroll flex items-center justify-center p-3 sm:p-5"
+      style="padding-top: calc(12px + var(--safe-top)); padding-bottom: calc(14px + var(--safe-bottom)); padding-left: calc(12px + var(--safe-left)); padding-right: calc(12px + var(--safe-right));"
+    >
+      <div class="pointer-events-none fixed inset-0 overflow-hidden">
+        <div class="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-blue-600/15 blur-3xl"></div>
+        <div class="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-red-600/15 blur-3xl"></div>
+      </div>
+
+      <div class="relative z-10 w-full max-w-4xl rounded-3xl bg-slate-900/92 border border-slate-700/80 shadow-2xl backdrop-blur-xl p-3.5 sm:p-6 my-auto">
+
+        <!-- Top Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 mb-4 border-b border-slate-800">
+          <div id="langSwitcher" class="inline-flex items-center rounded-2xl bg-slate-950/90 border border-slate-700/80 p-1 gap-1">
+            <button type="button" data-lang="ru" class="lang-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold tracking-wide transition cursor-pointer">РУС</button>
+            <button type="button" data-lang="en" class="lang-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold tracking-wide transition cursor-pointer">EN</button>
+            <button type="button" data-lang="vi" class="lang-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold tracking-wide transition cursor-pointer">VIỆT</button>
+          </div>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <div class="inline-flex items-center gap-1.5 rounded-2xl bg-amber-500/10 border border-amber-400/35 px-3 py-1.5 text-amber-300 font-extrabold text-xs sm:text-sm shadow-inner">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5" fill="#FACC15" stroke="#CA8A04" stroke-width="2" />
+                <circle cx="12" cy="12" r="6.5" stroke="#FEF08A" stroke-width="1.3" stroke-dasharray="2 2" />
+                <path d="M12 7.5V16.5M9.8 9.8C9.8 8.8 10.8 8.2 12 8.2C13.2 8.2 14.2 8.8 14.2 9.7C14.2 10.7 13.2 11.2 12 11.6C10.8 12 9.8 12.5 9.8 13.6C9.8 14.6 10.8 15.3 12 15.3C13.3 15.3 14.3 14.6 14.3 13.6" stroke="#854D0E" stroke-width="1.7" stroke-linecap="round" />
+              </svg>
+              <span id="menuCoinValue">0</span>
+            </div>
+
+            <button id="settingsBtn" type="button" class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 text-slate-200 transition cursor-pointer" aria-label="Settings">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0-.33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="text-center mb-4">
+          <h1 id="gameTitle" class="text-2xl sm:text-4xl font-black tracking-tight text-white">Арена дуэли один на один</h1>
+          <p id="gameSubtitle" class="text-xs sm:text-sm text-slate-400 mt-1">Тактическая дуэль 1 на 1 — выберите режим, цвета и оружие</p>
+        </div>
+
+        <!-- Mode Selector (Offline modes only) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+          <button type="button" data-mode="bot" class="mode-btn flex items-center justify-center gap-2 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-bold border transition cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="4" y="7" width="16" height="12" rx="3" />
+              <path d="M12 3v4M9 12h.01M15 12h.01M8 16h8" stroke-linecap="round" />
+            </svg>
+            <span id="modeBotLabel">Против Бота</span>
+          </button>
+
+          <button type="button" data-mode="local2p" class="mode-btn flex items-center justify-center gap-2 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-bold border transition cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <span id="modeLocalLabel">На двоих (1 экран)</span>
+          </button>
+        </div>
+
+        <!-- Fighter Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-4">
+          <!-- Fighter 1 -->
+          <div id="p1Card" class="rounded-2xl bg-slate-950/75 border border-slate-800 p-3.5 sm:p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                  <span id="p1Dot" class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/30"></span>
+                  <input
+                    id="p1NameInput"
+                    type="text"
+                    maxlength="18"
+                    autocomplete="off"
+                    autocorrect="off"
+                    spellcheck="false"
+                    placeholder="Игрок 1"
+                    class="fighter-name-input w-full min-w-0 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-sky-400 focus:outline-none px-2.5 py-1 font-extrabold text-sm sm:text-base text-white placeholder-slate-500"
+                  />
+                  <button
+                    id="p1RenameBtn"
+                    type="button"
+                    class="rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 px-2.5 py-1 text-[11px] font-extrabold text-amber-300 transition cursor-pointer shrink-0 whitespace-nowrap"
+                  >
+                    сменить (1000)
+                  </button>
+                </div>
+                <span id="p1Badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 shrink-0">P1</span>
+              </div>
+
+              <div class="mb-2">
+                <div class="flex items-center gap-2 mb-2">
+                  <button id="p1PureRedBtn" type="button" class="flex-1 flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-xs font-extrabold border transition cursor-pointer bg-red-500/15 text-red-300 border-red-500/40 hover:bg-red-500/25">
+                    <span class="w-3 h-3 rounded-full bg-[#ef4444] border border-white/40"></span>
+                    <span id="p1RedLabel">Красный</span>
+                  </button>
+                  <button id="p1PureBlueBtn" type="button" class="flex-1 flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-xs font-extrabold border transition cursor-pointer bg-blue-500/15 text-blue-300 border-blue-500/40 hover:bg-blue-500/25">
+                    <span class="w-3 h-3 rounded-full bg-[#3b82f6] border border-white/40"></span>
+                    <span id="p1BlueLabel">Синий</span>
+                  </button>
+                </div>
+                <div id="p1Swatches" class="flex flex-wrap items-center gap-2"></div>
+              </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-slate-800/90 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div id="p1WeaponCaption" class="text-[11px] text-slate-400 font-semibold">Оружие</div>
+                <div id="p1WeaponName" class="text-xs sm:text-sm font-extrabold text-white truncate">Импульсный бластер</div>
+                <div id="p1WeaponMeta" class="text-[11px] text-slate-400">Урон: 14 • Скорость: 102%</div>
+              </div>
+              <button id="openCatalogP1Btn" type="button" class="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-2 text-xs font-bold text-amber-300 transition cursor-pointer shrink-0">
+                <span id="catalogBtnLabel1">Каталог оружия</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Fighter 2 / Bot -->
+          <div id="p2Card" class="rounded-2xl bg-slate-950/75 border border-slate-800 p-3.5 sm:p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                  <span id="p2Dot" class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/30"></span>
+                  <span id="p2Title" class="font-extrabold text-sm sm:text-base text-white">БОТ</span>
+                  <input
+                    id="p2NameInput"
+                    type="text"
+                    maxlength="18"
+                    autocomplete="off"
+                    autocorrect="off"
+                    spellcheck="false"
+                    placeholder="Игрок 2"
+                    class="fighter-name-input hidden w-36 sm:w-44 min-w-0 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-rose-400 focus:outline-none px-2.5 py-1 font-extrabold text-sm sm:text-base text-white placeholder-slate-500"
+                  />
+
+                  <div id="botDifficultyInline" class="inline-flex items-center gap-1 rounded-xl bg-slate-900 border border-slate-700/80 p-0.5">
+                    <button type="button" data-diff="easy" class="diff-btn px-2 py-0.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer">Лёгкий</button>
+                    <button type="button" data-diff="medium" class="diff-btn px-2 py-0.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer">Средний</button>
+                    <button type="button" data-diff="hard" class="diff-btn px-2 py-0.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer">Тяжёлый</button>
+                  </div>
+                </div>
+                <span id="p2Badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 shrink-0">AI</span>
+              </div>
+
+              <div class="mb-2">
+                <div class="flex items-center gap-2 mb-2">
+                  <button id="p2PureRedBtn" type="button" class="flex-1 flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-xs font-extrabold border transition cursor-pointer bg-red-500/15 text-red-300 border-red-500/40 hover:bg-red-500/25">
+                    <span class="w-3 h-3 rounded-full bg-[#ef4444] border border-white/40"></span>
+                    <span id="p2RedLabel">Красный</span>
+                  </button>
+                  <button id="p2PureBlueBtn" type="button" class="flex-1 flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-xs font-extrabold border transition cursor-pointer bg-blue-500/15 text-blue-300 border-blue-500/40 hover:bg-blue-500/25">
+                    <span class="w-3 h-3 rounded-full bg-[#3b82f6] border border-white/40"></span>
+                    <span id="p2BlueLabel">Синий</span>
+                  </button>
+                </div>
+                <div id="p2Swatches" class="flex flex-wrap items-center gap-2"></div>
+              </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-slate-800/90 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div id="p2WeaponCaption" class="text-[11px] text-slate-400 font-semibold">Оружие бота</div>
+                <div id="p2WeaponName" class="text-xs sm:text-sm font-extrabold text-amber-300 truncate">Колесо фортуны</div>
+                <div id="p2WeaponMeta" class="text-[11px] text-slate-400">Выпадает перед боем</div>
+              </div>
+              <button id="openCatalogP2Btn" type="button" class="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-2 text-xs font-bold text-amber-300 transition cursor-pointer shrink-0">
+                <span id="catalogBtnLabel2">Каталог оружия</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="colorNotice" class="hidden mb-3 rounded-xl bg-amber-500/15 border border-amber-400/40 px-3 py-2 text-xs font-semibold text-amber-200 text-center"></div>
+
+        <button id="playBtn" type="button" class="w-full rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-black text-base sm:text-lg py-3.5 sm:py-4 shadow-lg shadow-emerald-950/60 border border-white/15 transition cursor-pointer">
+          <span id="playBtnLabel">ИГРАТЬ</span>
+        </button>
+
+        <div id="controlsHint" class="mt-3 pt-2.5 border-t border-slate-800/80 text-[11px] sm:text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-1 text-center sm:text-left">
+          <span id="hintP1">Игрок 1: A/D — движение, Пробел — прыжок, ЛКМ — атака, S — рывок</span>
+          <span id="hintP2">Игрок 2: ←/→ — движение, ↑ — прыжок, Enter / K — атака, ↓ — рывок</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-[65] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="settingsTitle" class="text-lg font-black text-white">Настройки</h3>
+          <button id="closeSettingsBtn" type="button" class="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 text-xs font-bold text-slate-200 cursor-pointer">Закрыть</button>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-3 rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5">
+            <div>
+              <div id="settingsSoundLabel" class="text-sm font-bold text-white">Звук</div>
+              <div id="settingsSoundDesc" class="text-[11px] text-slate-400">Все звуки в меню и бою</div>
+            </div>
+            <button id="settingsSoundToggleBtn" type="button" class="rounded-xl px-3.5 py-2 text-xs font-extrabold border transition cursor-pointer"></button>
+          </div>
+
+          <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5 space-y-2">
+            <div id="settingsThemeLabel" class="text-sm font-bold text-white">Тема</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="themeDarkBtn" type="button" data-theme="dark" class="theme-btn rounded-xl py-2 px-3 text-xs font-extrabold border transition cursor-pointer">Тёмная</button>
+              <button id="themeLightBtn" type="button" data-theme="light" class="theme-btn rounded-xl py-2 px-3 text-xs font-extrabold border transition cursor-pointer">Светлая</button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div id="settingsInfoTitle" class="text-sm font-bold text-white">Информация по игре</div>
+              <div id="settingsInfoDesc" class="text-[11px] text-slate-400">Правила, награды и управление</div>
+            </div>
+            <button id="openGameInfoBtn" type="button" class="rounded-xl px-3.5 py-2 text-xs font-extrabold border transition cursor-pointer bg-slate-800 hover:bg-slate-700 text-sky-300 border-slate-600">Открыть</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME INFO MODAL -->
+    <div id="gameInfoModal" class="hidden fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="gameInfoTitle" class="text-lg font-black text-white">Информация по игре</h3>
+          <button id="closeGameInfoBtn" type="button" class="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 text-xs font-bold text-slate-200 cursor-pointer">Закрыть</button>
+        </div>
+        <div id="gameInfoBody" class="rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5 text-xs sm:text-sm text-slate-300 space-y-2 custom-scroll max-h-[60vh]"></div>
+      </div>
+    </div>
+
+    <!-- PRE-BATTLE NAME PROMPT MODAL -->
+    <div id="namePromptModal" class="hidden fixed inset-0 z-[55] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl p-5 sm:p-6">
+        <h3 id="namePromptTitle" class="text-lg sm:text-xl font-black text-white mb-1">Введите имя перед боем</h3>
+        <p id="namePromptDesc" class="text-xs sm:text-sm text-slate-400 mb-4">Имя будет отображаться над бойцом и в таблице результатов</p>
+
+        <div class="space-y-3 mb-5">
+          <div>
+            <label id="promptP1Label" for="promptP1Input" class="block text-xs font-bold text-slate-300 mb-1">Игрок 1</label>
+            <input
+              id="promptP1Input"
+              type="text"
+              maxlength="18"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="Игрок 1"
+              class="fighter-name-input w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-sm font-bold text-white"
+            />
+          </div>
+
+          <div id="promptP2Wrap" class="hidden">
+            <label id="promptP2Label" for="promptP2Input" class="block text-xs font-bold text-slate-300 mb-1">Игрок 2</label>
+            <input
+              id="promptP2Input"
+              type="text"
+              maxlength="18"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="Игрок 2"
+              class="fighter-name-input w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-rose-400 focus:outline-none px-3.5 py-2.5 text-sm font-bold text-white"
+            />
+          </div>
+        </div>
+
+        <div class="flex gap-2.5">
+          <button id="promptCancelBtn" type="button" class="rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-sm py-3 px-4 transition cursor-pointer">
+            <span id="promptCancelLabel">Отмена</span>
+          </button>
+          <button id="promptConfirmBtn" type="button" class="flex-1 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm py-3 transition cursor-pointer">
+            <span id="promptConfirmLabel">Продолжить</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRE-BATTLE WHEEL OF FORTUNE -->
+    <div id="wheelOverlay" class="hidden fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl p-5 text-center">
+        <div id="wheelTitle" class="text-lg sm:text-xl font-black text-white mb-1">Колесо фортуны бота</div>
+        <p id="wheelSubtitle" class="text-xs text-slate-400 mb-4">Подбираем случайное оружие для бота перед началом дуэли...</p>
+
+        <div class="relative mx-auto w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center mb-4">
+          <div class="wheel-pointer absolute -top-2 z-20"></div>
+          <canvas id="wheelCanvas" width="288" height="288" class="w-full h-full rounded-full shadow-2xl border-4 border-amber-400/70"></canvas>
+          <div class="absolute z-10 w-12 h-12 rounded-full bg-slate-950 border-2 border-amber-300 flex items-center justify-center text-amber-300 font-black text-xs shadow-lg">1v1</div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-950/80 border border-slate-800 px-4 py-3 mb-2">
+          <div id="wheelResultLabel" class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Оружие бота</div>
+          <div id="wheelSelectedWeapon" class="text-base sm:text-lg font-black text-amber-300 mt-0.5">...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WEAPON CATALOG MODAL -->
+    <div id="weaponModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+      <div class="w-full max-w-3xl max-h-[88vh] rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-slate-800">
+          <div>
+            <h2 id="weaponModalTitle" class="text-base sm:text-xl font-black text-white">Каталог оружия</h2>
+            <p id="weaponModalSub" class="text-xs text-slate-400">Урон: 10–21 • Скорость переноса: 95%–104%</p>
+          </div>
+          <button id="closeWeaponModalBtn" type="button" class="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer">
+            <span id="closeModalLabel">Закрыть</span>
+          </button>
+        </div>
+        <div id="weaponGrid" class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-3 custom-scroll"></div>
+      </div>
+    </div>
+
+    <!-- AD OVERLAY MODAL (40s for locked weapons) -->
+    <div id="adModal" class="hidden fixed inset-0 z-[60] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-amber-400/50 shadow-2xl p-6 text-center">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-300 border border-amber-400/40 mb-4">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <polygon points="10 9 16 12 10 15 10 9" fill="currentColor" />
+          </svg>
+        </div>
+        <h3 id="adModalTitle" class="text-lg sm:text-xl font-black text-white mb-1">Рекламная пауза</h3>
+        <p id="adModalDesc" class="text-xs sm:text-sm text-slate-300 mb-5">Подождите, чтобы открыть оружие</p>
+
+        <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden mb-3 border border-white/10">
+          <div id="adProgressBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-1000" style="width: 0%;"></div>
+        </div>
+        <div id="adCountdownText" class="text-2xl font-black text-amber-300 mb-5">40с</div>
+
+        <button id="cancelAdBtn" type="button" class="w-full rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 py-2.5 px-4 text-xs sm:text-sm font-bold text-slate-200 transition cursor-pointer">
+          <span id="cancelAdLabel">Отмена</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- BATTLE SCREEN -->
+    <section id="battleScreen" class="hidden relative w-full h-full flex-col bg-[#0b1020] overflow-hidden">
+      <header
+        class="relative z-20 flex items-center justify-between gap-2 px-2.5 sm:px-4 py-2 bg-slate-950/85 border-b border-slate-800/90 backdrop-blur-md"
+        style="padding-top: calc(8px + var(--safe-top)); padding-left: calc(10px + var(--safe-left)); padding-right: calc(10px + var(--safe-right));"
+      >
+        <div class="flex-1 max-w-[38%]">
+          <div class="flex items-center justify-between text-[11px] sm:text-xs font-extrabold mb-1">
+            <span id="hudP1Name" class="truncate text-white">Игрок 1</span>
+            <span id="hudP1HpText" class="text-slate-300 ml-1 shrink-0">100</span>
+          </div>
+          <div class="h-2.5 sm:h-3 w-full rounded-full bg-slate-800 overflow-hidden border border-white/10">
+            <div id="hudP1HpBar" class="h-full w-full transition-all duration-100 rounded-full" style="background-color: #3b82f6;"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div class="hidden xs:flex sm:inline-flex items-center gap-1 rounded-xl bg-amber-500/15 border border-amber-400/35 px-2 py-1 text-[11px] sm:text-xs font-extrabold text-amber-300">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9.5" fill="#FACC15" stroke="#CA8A04" stroke-width="2" />
+              <path d="M12 7.5V16.5" stroke="#854D0E" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+            <span id="hudCoinValue">0</span>
+          </div>
+
+          <button id="hudSettingsBtn" type="button" class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition cursor-pointer" aria-label="Settings">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0-.33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+
+          <button id="hudRestartBtn" type="button" class="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2.5 py-1.5 text-[11px] sm:text-xs font-bold text-slate-200 transition cursor-pointer">
+            <span id="hudRestartLabel">Реванш</span>
+          </button>
+
+          <button id="hudMenuBtn" type="button" class="rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 px-2.5 py-1.5 text-[11px] sm:text-xs font-bold text-rose-200 transition cursor-pointer">
+            <span id="hudMenuLabel">Меню</span>
+          </button>
+        </div>
+
+        <div class="flex-1 max-w-[38%]">
+          <div class="flex items-center justify-between text-[11px] sm:text-xs font-extrabold mb-1">
+            <span id="hudP2HpText" class="text-slate-300 mr-1 shrink-0">100</span>
+            <span id="hudP2Name" class="truncate text-white text-right">БОТ</span>
+          </div>
+          <div class="h-2.5 sm:h-3 w-full rounded-full bg-slate-800 overflow-hidden border border-white/10">
+            <div id="hudP2HpBar" class="h-full w-full ml-auto transition-all duration-100 rounded-full" style="background-color: #ef4444;"></div>
+          </div>
+        </div>
+      </header>
+
+      <div class="relative flex-1 w-full overflow-hidden">
+        <canvas id="arenaCanvas" class="arena-canvas"></canvas>
+
+        <!-- Match Result Overlay -->
+        <div id="matchEndOverlay" class="hidden absolute inset-0 z-30 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl p-5 sm:p-6 text-center">
+            <div id="winnerBanner" class="text-xl sm:text-2xl font-black text-white mb-1.5">Победил!</div>
+            <p id="rewardSummary" class="text-xs sm:text-sm font-bold text-amber-300 mb-5">+15 монет</p>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <button id="rematchBtn" type="button" class="flex-1 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-3 transition cursor-pointer">
+                <span id="rematchBtnLabel">Играть снова</span>
+              </button>
+              <button id="backToMenuBtn" type="button" class="flex-1 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-extrabold text-sm py-3 transition cursor-pointer">
+                <span id="backToMenuLabel">В меню</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile / Tablet Touch Controls (Single Player vs Bot) -->
+        <div
+          id="touchControls"
+          class="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between px-3 sm:px-5 pb-3"
+          style="padding-bottom: calc(12px + var(--safe-bottom)); padding-left: calc(12px + var(--safe-left)); padding-right: calc(12px + var(--safe-right));"
+        >
+          <div id="stickZone" class="touch-zone pointer-events-auto relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-slate-900/55 border border-white/15 backdrop-blur-sm flex items-center justify-center">
+            <div id="stickKnob" class="pointer-events-none w-11 h-11 rounded-full bg-white/25 border border-white/45 shadow-lg transition-transform duration-75"></div>
+          </div>
+
+          <div class="pointer-events-auto flex items-end gap-4 sm:gap-5">
+            <button id="touchDashBtn" type="button" class="touch-zone w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-sky-500/25 active:bg-sky-500/45 border border-sky-300/45 text-sky-100 font-black text-[11px] sm:text-xs flex items-center justify-center shadow-lg backdrop-blur-sm">DASH</button>
+            <button id="touchJumpBtn" type="button" class="touch-zone w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-emerald-500/25 active:bg-emerald-500/45 border border-emerald-300/45 text-emerald-100 font-black text-[11px] sm:text-xs flex items-center justify-center shadow-lg backdrop-blur-sm">JUMP</button>
+            <button id="touchAttackBtn" type="button" class="touch-zone w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-rose-500/35 active:bg-rose-500/55 border-2 border-rose-300/60 text-white font-black text-xs sm:text-sm flex items-center justify-center shadow-xl backdrop-blur-sm">FIRE</button>
+          </div>
+        </div>
+
+        <!-- Mobile / Tablet Dual Touch Controls (2 Players on 1 Screen) -->
+        <div
+          id="dualTouchControls"
+          class="hidden pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 px-2.5 sm:px-5 pb-2.5"
+          style="padding-bottom: calc(10px + var(--safe-bottom)); padding-left: calc(10px + var(--safe-left)); padding-right: calc(10px + var(--safe-right));"
+        >
+          <!-- Player 1 (Left Half) -->
+          <div id="p1DualTouchPanel" class="pointer-events-auto flex items-end gap-3 sm:gap-4">
+            <div id="p1StickZone" class="touch-zone relative w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-slate-900/65 border-2 border-white/20 flex items-center justify-center shrink-0">
+              <div id="p1StickKnob" class="pointer-events-none w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/30 border border-white/60 shadow-lg transition-transform duration-75"></div>
+            </div>
+            <div class="flex items-end gap-3">
+              <button id="p1TouchDashBtn" type="button" class="touch-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-sky-500/25 border border-sky-300/50 text-sky-100 font-black text-[9px] sm:text-[10px] flex items-center justify-center shadow-md backdrop-blur-sm">DASH</button>
+              <button id="p1TouchJumpBtn" type="button" class="touch-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-emerald-500/25 border border-emerald-300/50 text-emerald-100 font-black text-[9px] sm:text-[10px] flex items-center justify-center shadow-md backdrop-blur-sm">JUMP</button>
+              <button id="p1TouchAttackBtn" type="button" class="touch-zone w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-rose-500/35 border-2 border-rose-300/60 text-white font-black text-[10px] sm:text-xs flex items-center justify-center shadow-lg backdrop-blur-sm">FIRE</button>
+            </div>
+          </div>
+
+          <!-- Player 2 (Right Half) -->
+          <div id="p2DualTouchPanel" class="pointer-events-auto flex items-end gap-3 sm:gap-4">
+            <div class="flex items-end gap-3">
+              <button id="p2TouchAttackBtn" type="button" class="touch-zone w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-rose-500/35 border-2 border-rose-300/60 text-white font-black text-[10px] sm:text-xs flex items-center justify-center shadow-lg backdrop-blur-sm">FIRE</button>
+              <button id="p2TouchJumpBtn" type="button" class="touch-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-emerald-500/25 border border-emerald-300/50 text-emerald-100 font-black text-[9px] sm:text-[10px] flex items-center justify-center shadow-md backdrop-blur-sm">JUMP</button>
+              <button id="p2TouchDashBtn" type="button" class="touch-zone w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-sky-500/25 border border-sky-300/50 text-sky-100 font-black text-[9px] sm:text-[10px] flex items-center justify-center shadow-md backdrop-blur-sm">DASH</button>
+            </div>
+            <div id="p2StickZone" class="touch-zone relative w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-slate-900/65 border-2 border-white/20 flex items-center justify-center shrink-0">
+              <div id="p2StickKnob" class="pointer-events-none w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/30 border border-white/60 shadow-lg transition-transform duration-75"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const LANG_SWITCHER_LABELS = {
+        ru: { ru: 'РУС', en: 'EN', vi: 'VIỆT' },
+        en: { ru: 'RUS', en: 'EN', vi: 'VIE' },
+        vi: { ru: 'NGA', en: 'ANH', vi: 'VIỆT' }
+      };
+
+      const I18N = {
+        ru: {
+          title: 'Арена дуэли один на один',
+          subtitle: 'Тактическая дуэль 1 на 1 — выберите режим, цвета и оружие',
+          modeBot: 'Против Бота',
+          modeLocal: 'На двоих (1 экран)',
+          settingsTitle: 'Настройки',
+          settingsSoundLabel: 'Звук',
+          settingsSoundDesc: 'Все звуки в меню и бою',
+          soundOn: 'Включён',
+          soundOff: 'Выключен',
+          settingsThemeLabel: 'Тема',
+          themeDark: 'Тёмная',
+          themeLight: 'Светлая',
+          settingsInfoTitle: 'Информация по игре',
+          settingsInfoDesc: 'Правила, награды и управление',
+          openInfo: 'Открыть',
+          gameInfoText: [
+            'Режимы: Против Бота и На двоих (1 экран).',
+            'За победу над ботом: Лёгкий — 15, Средний — 30, Тяжёлый — 45 монет.',
+            'За поражение монеты не начисляются.',
+            'Спасибо, что прочитали информацию по игре. Скоро будут обновления. 🙂'
+          ],
+          close: 'Закрыть',
+          p1Name: 'Игрок 1',
+          botName: 'БОТ',
+          p2Name: 'Игрок 2',
+          red: 'Красный',
+          blue: 'Синий',
+          weaponLabel: 'Оружие',
+          botWeaponLabel: 'Оружие бота',
+          wheelWeaponTitle: 'Колесо фортуны',
+          wheelWeaponSub: 'Выпадает перед боем',
+          catalogBtn: 'Каталог оружия',
+          play: 'ИГРАТЬ',
+          diffEasy: 'Лёгкий',
+          diffMedium: 'Средний',
+          diffHard: 'Тяжёлый',
+          dupColorWarning: 'Бойцы не могут выбрать одинаковый цвет!',
+          wheelModalTitle: 'Колесо фортуны бота',
+          wheelModalSub: 'Подбираем случайное оружие для бота перед началом дуэли...',
+          wheelResultLabel: 'Оружие бота',
+          weaponModalTitle: 'Каталог оружия',
+          weaponModalSub: 'Баланс: урон 10–21, скорость переноса 95%–104%',
+          damageShort: 'Урон',
+          speedShort: 'Скорость',
+          selectedBadge: 'Выбрано',
+          selectBadge: 'Выбрать',
+          restart: 'Реванш',
+          menu: 'Меню',
+          winP1: (name) => `Победил ${name}!`,
+          winBot: 'Победил Бот!',
+          winP2: (name) => `Победил ${name}!`,
+          draw: 'Ничья!',
+          rewardText: (coins) => `+${coins} монет`,
+          playAgain: 'Играть снова',
+          backToMenu: 'В меню',
+          hintP1: 'Игрок 1: A/D — движение, Пробел — прыжок, ЛКМ — атака, S — рывок',
+          hintP2: 'Игрок 2: ←/→ — движение, ↑ — прыжок, Enter / K — атака, ↓ — рывок',
+          touchDash: 'РЫВОК',
+          touchJump: 'ПРЫЖОК',
+          touchAttack: 'АТАКА',
+          adBadge: 'Реклама 40с',
+          adModalTitle: 'Рекламная пауза',
+          adModalDesc: 'Подождите, чтобы открыть оружие:',
+          adCancel: 'Отмена',
+          adSec: 'с',
+          namePromptTitle: 'Введите имя перед боем',
+          namePromptDesc: 'Имя будет отображаться над бойцом и в таблице результатов',
+          namePromptCancel: 'Отмена',
+          namePromptConfirm: 'Продолжить',
+          welcomeNameTitle: 'Добро пожаловать! Введите ваше имя',
+          welcomeNameDesc: 'Имя задаётся один раз. После этого смена имени стоит 1000 монет.',
+          renameBtnLabel: (cost) => `сменить (${cost})`,
+          renameModalTitle: 'Смена имени Игрока 1',
+          renameModalDesc: 'Введите новое имя. С баланса спишется 1000 монет.',
+          renameCostLabel: (cost) => `Смена имени: ${cost} монет`,
+          notEnoughCoinsName: 'Недостаточно монет! Нужно 1000 монет для смены имени.',
+          renameConfirmBtn: 'Оплатить и сменить (1000)'
+        },
+        en: {
+          title: '1V1 DUEL ARENA',
+          subtitle: 'Tactical 1v1 duel — pick your mode, colors, and weapon',
+          modeBot: 'Vs Bot',
+          modeLocal: '2 Players (1 Screen)',
+          settingsTitle: 'Settings',
+          settingsSoundLabel: 'Sound',
+          settingsSoundDesc: 'All sounds in menu and battle',
+          soundOn: 'On',
+          soundOff: 'Off',
+          settingsThemeLabel: 'Theme',
+          themeDark: 'Dark',
+          themeLight: 'Light',
+          settingsInfoTitle: 'Game Info',
+          settingsInfoDesc: 'Rules, rewards, and controls',
+          openInfo: 'Open',
+          gameInfoText: [
+            'Modes: Vs Bot and 2 Players (1 Screen).',
+            'Bot win rewards: Easy — 15, Medium — 30, Hard — 45 coins.',
+            'No coins are awarded for losing.',
+            'Thanks for reading the game info. Updates are coming soon. 🙂'
+          ],
+          close: 'Close',
+          p1Name: 'Player 1',
+          botName: 'BOT',
+          p2Name: 'Player 2',
+          red: 'Red',
+          blue: 'Blue',
+          weaponLabel: 'Weapon',
+          botWeaponLabel: 'Bot Weapon',
+          wheelWeaponTitle: 'Wheel of Fortune',
+          wheelWeaponSub: 'Rolled before battle',
+          catalogBtn: 'Weapon Catalog',
+          play: 'PLAY',
+          diffEasy: 'Easy',
+          diffMedium: 'Medium',
+          diffHard: 'Hard',
+          dupColorWarning: 'Fighters cannot share the exact same color!',
+          wheelModalTitle: 'Bot Wheel of Fortune',
+          wheelModalSub: 'Spinning a random weapon for the bot before the duel starts...',
+          wheelResultLabel: 'Bot Weapon',
+          weaponModalTitle: 'Weapon Catalog',
+          weaponModalSub: 'Balanced: 10–21 damage, 95%–104% carry speed',
+          damageShort: 'DMG',
+          speedShort: 'SPD',
+          selectedBadge: 'Equipped',
+          selectBadge: 'Select',
+          restart: 'Rematch',
+          menu: 'Menu',
+          winP1: (name) => `${name} Wins!`,
+          winBot: 'Bot Wins!',
+          winP2: (name) => `${name} Wins!`,
+          draw: 'Draw!',
+          rewardText: (coins) => `+${coins} coins`,
+          playAgain: 'Play Again',
+          backToMenu: 'Main Menu',
+          hintP1: 'Player 1: A/D — move, Space — jump, Click — attack, S — dash',
+          hintP2: 'Player 2: ←/→ — move, ↑ — jump, Enter / K — attack, ↓ — dash',
+          touchDash: 'DASH',
+          touchJump: 'JUMP',
+          touchAttack: 'FIRE',
+          adBadge: '40s Ad',
+          adModalTitle: 'Ad Break',
+          adModalDesc: 'Please wait to unlock weapon:',
+          adCancel: 'Cancel',
+          adSec: 's',
+          namePromptTitle: 'Enter your name before battle',
+          namePromptDesc: 'Shown above your fighter and on the match banner',
+          namePromptCancel: 'Cancel',
+          namePromptConfirm: 'Continue',
+          welcomeNameTitle: 'Welcome! Enter your name',
+          welcomeNameDesc: 'Your name is set once. After that, changing it costs 1000 coins.',
+          renameBtnLabel: (cost) => `rename (${cost})`,
+          renameModalTitle: 'Rename Player 1',
+          renameModalDesc: 'Enter a new name. 1000 coins will be deducted.',
+          renameCostLabel: (cost) => `Rename cost: ${cost} coins`,
+          notEnoughCoinsName: 'Not enough coins! You need 1000 coins to change your name.',
+          renameConfirmBtn: 'Pay & Rename (1000)'
+        },
+        vi: {
+          title: 'ĐẤU TRƯỜNG 1V1',
+          subtitle: 'Đấu tay đôi 1v1 — chọn chế độ, màu sắc và vũ khí',
+          modeBot: 'Đấu Với Bot',
+          modeLocal: '2 Người (1 Màn Hình)',
+          settingsTitle: 'Cài đặt',
+          settingsSoundLabel: 'Âm thanh',
+          settingsSoundDesc: 'Mọi âm thanh trong menu và trận đấu',
+          soundOn: 'Bật',
+          soundOff: 'Tắt',
+          settingsThemeLabel: 'Giao diện',
+          themeDark: 'Tối',
+          themeLight: 'Sáng',
+          settingsInfoTitle: 'Thông tin trò chơi',
+          settingsInfoDesc: 'Luật chơi, phần thưởng và điều khiển',
+          openInfo: 'Mở',
+          gameInfoText: [
+            'Chế độ: Đấu Với Bot và 2 Người (1 Màn Hình).',
+            'Thưởng thắng bot: Dễ — 15, Vừa — 30, Khó — 45 xu.',
+            'Thua không nhận được xu.',
+            'Cảm ơn bạn đã đọc thông tin trò chơi. Sẽ sớm có bản cập nhật. 🙂'
+          ],
+          close: 'Đóng',
+          p1Name: 'Người Chơi 1',
+          botName: 'BOT',
+          p2Name: 'Người Chơi 2',
+          red: 'Đỏ',
+          blue: 'Xanh',
+          weaponLabel: 'Vũ Khí',
+          botWeaponLabel: 'Vũ Khí Bot',
+          wheelWeaponTitle: 'Vòng Quay May Mắn',
+          wheelWeaponSub: 'Quay trước khi vào trận',
+          catalogBtn: 'Kho Vũ Khí',
+          play: 'CHƠI',
+          diffEasy: 'Dễ',
+          diffMedium: 'Vừa',
+          diffHard: 'Khó',
+          dupColorWarning: 'Hai đấu thủ không thể chọn trùng màu!',
+          wheelModalTitle: 'Vòng Quay Vũ Khí Bot',
+          wheelModalSub: 'Đang quay vũ khí ngẫu nhiên cho bot trước khi bắt đầu...',
+          wheelResultLabel: 'Vũ Khí Bot',
+          weaponModalTitle: 'Kho Vũ Khí',
+          weaponModalSub: 'Cân bằng: sát thương 10–21, tốc độ mang 95%–104%',
+          damageShort: 'ST',
+          speedShort: 'TĐ',
+          selectedBadge: 'Đang Dùng',
+          selectBadge: 'Chọn',
+          restart: 'Tái Đấu',
+          menu: 'Menu',
+          winP1: (name) => `${name} Thắng!`,
+          winBot: 'Bot Thắng!',
+          winP2: (name) => `${name} Thắng!`,
+          draw: 'Hòa Nhau!',
+          rewardText: (coins) => `+${coins} xu`,
+          playAgain: 'Chơi Lại',
+          backToMenu: 'Về Menu',
+          hintP1: 'Người chơi 1: A/D — di chuyển, Space — nhảy, Chuột — tấn công, S — lướt',
+          hintP2: 'Người chơi 2: ←/→ — di chuyển, ↑ — nhảy, Enter / K — tấn công, ↓ — lướt',
+          touchDash: 'LƯỚT',
+          touchJump: 'NHẢY',
+          touchAttack: 'BẮN',
+          adBadge: 'QC 40g',
+          adModalTitle: 'Quảng Cáo',
+          adModalDesc: 'Vui lòng chờ để mở vũ khí:',
+          adCancel: 'Hủy',
+          adSec: 'g',
+          namePromptTitle: 'Nhập tên trước khi vào trận',
+          namePromptDesc: 'Hiển thị trên đấu thủ và bảng kết quả',
+          namePromptCancel: 'Hủy',
+          namePromptConfirm: 'Tiếp tục',
+          welcomeNameTitle: 'Chào mừng! Nhập tên của bạn',
+          welcomeNameDesc: 'Tên được đặt một lần. Sau đó đổi tên tốn 1000 xu.',
+          renameBtnLabel: (cost) => `đổi (${cost})`,
+          renameModalTitle: 'Đổi tên Người Chơi 1',
+          renameModalDesc: 'Nhập tên mới. Hệ thống sẽ trừ 1000 xu.',
+          renameCostLabel: (cost) => `Đổi tên: ${cost} xu`,
+          notEnoughCoinsName: 'Không đủ xu! Cần 1000 xu để đổi tên.',
+          renameConfirmBtn: 'Trả & Đổi tên (1000)'
+        }
+      };
+
+      const WEAPONS = [
+        { id: 'pulse_rifle', name: { ru: 'Импульсный бластер', en: 'Pulse Blaster', vi: 'Súng Xung Nhịp' }, damage: 14, speedMult: 1.02, fireCooldown: 0.24, projSpeed: 460, color: '#38bdf8', type: 'bullet' },
+        { id: 'scatter_gun', name: { ru: 'Дробовик-разброс', en: 'Scatter Carbine', vi: 'Súng Tán Xạ' }, damage: 11, speedMult: 0.98, fireCooldown: 0.44, projSpeed: 420, pellets: 3, spread: 0.14, color: '#fbbf24', type: 'pellet' },
+        { id: 'rail_lance', name: { ru: 'Рельсовый клинок', en: 'Rail Lance', vi: 'Giáo Điện Từ' }, damage: 19, speedMult: 0.96, fireCooldown: 0.52, projSpeed: 620, color: '#a855f7', type: 'rail' },
+        { id: 'twin_fangs', name: { ru: 'Парные клыки', en: 'Twin Fangs', vi: 'Nanh Đôi' }, damage: 10, speedMult: 1.04, fireCooldown: 0.18, projSpeed: 450, color: '#34d399', type: 'bullet' },
+        { id: 'plasma_orb', name: { ru: 'Плазменный шар', en: 'Plasma Orb', vi: 'Cầu Plasma' }, damage: 17, speedMult: 0.97, fireCooldown: 0.42, projSpeed: 370, radius: 8, color: '#f472b6', type: 'orb' },
+        { id: 'arc_repeater', name: { ru: 'Дуговой карабин', en: 'Arc Repeater', vi: 'Súng Hồ Quang' }, damage: 13, speedMult: 1.01, fireCooldown: 0.21, projSpeed: 490, color: '#60a5fa', type: 'bullet' },
+        { id: 'heavy_hammer', name: { ru: 'Ударный молот', en: 'Shock Hammer', vi: 'Búa Chấn Động' }, damage: 21, speedMult: 0.95, fireCooldown: 0.56, projSpeed: 390, radius: 9, color: '#fb923c', type: 'orb' },
+        { id: 'swift_dart', name: { ru: 'Стрела ветра', en: 'Wind Dart', vi: 'Phi Tiêu Gió' }, damage: 12, speedMult: 1.03, fireCooldown: 0.19, projSpeed: 520, color: '#2dd4bf', type: 'bullet' }
+      ];
+
+      const PURE_RED = '#ef4444';
+      const PURE_BLUE = '#3b82f6';
+      const COLOR_SWATCHES = ['#ef4444', '#3b82f6', '#10b981', '#a855f7', '#ec4899', '#06b6d4'];
+      const RENAME_COST = 1000;
+      const IS_COARSE_POINTER = typeof window.matchMedia === 'function'
+        ? window.matchMedia('(pointer: coarse)').matches
+        : ('ontouchstart' in window);
+      const BOT_DIFFICULTIES = {
+        easy: { reactionDelay: 0.48, aimJitter: 0.28, moveSpeedMult: 0.72, fireIntervalMult: 1.65, dodgeChance: 0.12, jumpChance: 0.006, reward: 15 },
+        medium: { reactionDelay: 0.34, aimJitter: 0.2, moveSpeedMult: 0.78, fireIntervalMult: 1.4, dodgeChance: 0.22, jumpChance: 0.012, reward: 30 },
+        hard: { reactionDelay: 0.16, aimJitter: 0.11, moveSpeedMult: 0.92, fireIntervalMult: 1.15, dodgeChance: 0.48, jumpChance: 0.024, reward: 45 }
+      };
+
+      const STORAGE_KEY = 'arena_duel_1v1_state_v3';
+
+      function loadPersistentState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function savePersistentState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            lang: state.lang,
+            coins: state.coins,
+            muted: state.muted,
+            theme: state.theme,
+            mode: state.mode,
+            botDifficulty: state.botDifficulty,
+            p1Name: state.p1Name,
+            p2Name: state.p2Name,
+            hasSeenWelcomeName: state.hasSeenWelcomeName,
+            p1Color: state.p1Color,
+            p2Color: state.p2Color,
+            p1WeaponId: state.p1WeaponId,
+            p2WeaponId: state.p2WeaponId
+          }));
+        } catch (err) {}
+      }
+
+      const saved = loadPersistentState();
+      const state = {
+        lang: (saved && ['ru', 'en', 'vi'].includes(saved.lang)) ? saved.lang : 'ru',
+        coins: (saved && typeof saved.coins === 'number') ? Math.max(0, Math.floor(saved.coins)) : 0,
+        muted: Boolean(saved && saved.muted),
+        theme: (saved && ['dark', 'light'].includes(saved.theme)) ? saved.theme : 'dark',
+        mode: (saved && ['bot', 'local2p'].includes(saved.mode)) ? saved.mode : 'bot',
+        botDifficulty: (saved && ['easy', 'medium', 'hard'].includes(saved.botDifficulty)) ? saved.botDifficulty : 'medium',
+        p1Name: (saved && typeof saved.p1Name === 'string' && saved.p1Name.trim()) ? saved.p1Name.trim().slice(0, 18) : '',
+        p2Name: (saved && typeof saved.p2Name === 'string' && saved.p2Name.trim()) ? saved.p2Name.trim().slice(0, 18) : '',
+        hasSeenWelcomeName: Boolean(saved && saved.hasSeenWelcomeName),
+        p1Color: (saved && saved.p1Color) ? saved.p1Color : PURE_BLUE,
+        p2Color: (saved && saved.p2Color) ? saved.p2Color : PURE_RED,
+        p1WeaponId: (saved && WEAPONS.some(w => w.id === saved.p1WeaponId)) ? saved.p1WeaponId : WEAPONS[0].id,
+        p2WeaponId: (saved && WEAPONS.some(w => w.id === saved.p2WeaponId)) ? saved.p2WeaponId : WEAPONS[1].id,
+        botRolledWeaponId: WEAPONS[1].id,
+        catalogTarget: 'p1',
+        screen: 'menu',
+        matchEnded: false,
+        pendingNameAction: null
+      };
+
+      if (state.p1Color.toLowerCase() === state.p2Color.toLowerCase()) {
+        state.p2Color = (state.p1Color.toLowerCase() === PURE_RED) ? PURE_BLUE : PURE_RED;
+      }
+
+      const SoundEngine = (() => {
+        let ctx = null;
+        function ensureContext() {
+          if (state.muted) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            ctx = new AudioCtx();
+          }
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          return ctx;
+        }
+        function tone(freq, endFreq, duration, type = 'triangle', gainPeak = 0.08) {
+          if (state.muted) return;
+          try {
+            const c = ensureContext();
+            if (!c) return;
+            const now = c.currentTime;
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq && endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + duration);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch (e) {}
+        }
+        return {
+          unlock: ensureContext,
+          click: () => tone(520, 680, 0.06, 'sine', 0.05),
+          shoot: (type) => {
+            if (type === 'rail') tone(980, 220, 0.14, 'sawtooth', 0.07);
+            else if (type === 'pellet' || type === 'orb') tone(260, 95, 0.12, 'square', 0.06);
+            else tone(620, 260, 0.08, 'triangle', 0.06);
+          },
+          hit: () => tone(190, 75, 0.09, 'sawtooth', 0.07),
+          jump: () => tone(280, 520, 0.1, 'sine', 0.05),
+          dash: () => tone(420, 170, 0.09, 'triangle', 0.06),
+          tick: () => tone(780, 640, 0.035, 'sine', 0.035),
+          win: () => {
+            tone(523.25, 523.25, 0.12, 'triangle', 0.08);
+            setTimeout(() => tone(659.25, 659.25, 0.12, 'triangle', 0.08), 110);
+            setTimeout(() => tone(783.99, 1046.5, 0.24, 'triangle', 0.09), 220);
+          }
+        };
+      })();
+
+      const els = {
+        menuScreen: document.getElementById('menuScreen'),
+        battleScreen: document.getElementById('battleScreen'),
+        settingsModal: document.getElementById('settingsModal'),
+        settingsBtn: document.getElementById('settingsBtn'),
+        hudSettingsBtn: document.getElementById('hudSettingsBtn'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        settingsTitle: document.getElementById('settingsTitle'),
+        settingsSoundLabel: document.getElementById('settingsSoundLabel'),
+        settingsSoundDesc: document.getElementById('settingsSoundDesc'),
+        settingsSoundToggleBtn: document.getElementById('settingsSoundToggleBtn'),
+        settingsThemeLabel: document.getElementById('settingsThemeLabel'),
+        themeDarkBtn: document.getElementById('themeDarkBtn'),
+        themeLightBtn: document.getElementById('themeLightBtn'),
+        settingsInfoTitle: document.getElementById('settingsInfoTitle'),
+        settingsInfoDesc: document.getElementById('settingsInfoDesc'),
+        openGameInfoBtn: document.getElementById('openGameInfoBtn'),
+        gameInfoModal: document.getElementById('gameInfoModal'),
+        closeGameInfoBtn: document.getElementById('closeGameInfoBtn'),
+        gameInfoTitle: document.getElementById('gameInfoTitle'),
+        gameInfoBody: document.getElementById('gameInfoBody'),
+        namePromptModal: document.getElementById('namePromptModal'),
+        namePromptTitle: document.getElementById('namePromptTitle'),
+        namePromptDesc: document.getElementById('namePromptDesc'),
+        promptP1Label: document.getElementById('promptP1Label'),
+        promptP1Input: document.getElementById('promptP1Input'),
+        promptP2Wrap: document.getElementById('promptP2Wrap'),
+        promptP2Label: document.getElementById('promptP2Label'),
+        promptP2Input: document.getElementById('promptP2Input'),
+        promptCancelBtn: document.getElementById('promptCancelBtn'),
+        promptCancelLabel: document.getElementById('promptCancelLabel'),
+        promptConfirmBtn: document.getElementById('promptConfirmBtn'),
+        promptConfirmLabel: document.getElementById('promptConfirmLabel'),
+        gameTitle: document.getElementById('gameTitle'),
+        gameSubtitle: document.getElementById('gameSubtitle'),
+        menuCoinValue: document.getElementById('menuCoinValue'),
+        hudCoinValue: document.getElementById('hudCoinValue'),
+        modeBotLabel: document.getElementById('modeBotLabel'),
+        modeLocalLabel: document.getElementById('modeLocalLabel'),
+        p1Dot: document.getElementById('p1Dot'),
+        p1NameInput: document.getElementById('p1NameInput'),
+        p1RenameBtn: document.getElementById('p1RenameBtn'),
+        p1Badge: document.getElementById('p1Badge'),
+        p1PureRedBtn: document.getElementById('p1PureRedBtn'),
+        p1PureBlueBtn: document.getElementById('p1PureBlueBtn'),
+        p1RedLabel: document.getElementById('p1RedLabel'),
+        p1BlueLabel: document.getElementById('p1BlueLabel'),
+        p1Swatches: document.getElementById('p1Swatches'),
+        p1WeaponCaption: document.getElementById('p1WeaponCaption'),
+        p1WeaponName: document.getElementById('p1WeaponName'),
+        p1WeaponMeta: document.getElementById('p1WeaponMeta'),
+        catalogBtnLabel1: document.getElementById('catalogBtnLabel1'),
+        p2Dot: document.getElementById('p2Dot'),
+        p2Title: document.getElementById('p2Title'),
+        p2NameInput: document.getElementById('p2NameInput'),
+        p2Badge: document.getElementById('p2Badge'),
+        botDifficultyInline: document.getElementById('botDifficultyInline'),
+        p2PureRedBtn: document.getElementById('p2PureRedBtn'),
+        p2PureBlueBtn: document.getElementById('p2PureBlueBtn'),
+        p2RedLabel: document.getElementById('p2RedLabel'),
+        p2BlueLabel: document.getElementById('p2BlueLabel'),
+        p2Swatches: document.getElementById('p2Swatches'),
+        p2WeaponCaption: document.getElementById('p2WeaponCaption'),
+        p2WeaponName: document.getElementById('p2WeaponName'),
+        p2WeaponMeta: document.getElementById('p2WeaponMeta'),
+        catalogBtnLabel2: document.getElementById('catalogBtnLabel2'),
+        openCatalogP1Btn: document.getElementById('openCatalogP1Btn'),
+        openCatalogP2Btn: document.getElementById('openCatalogP2Btn'),
+        colorNotice: document.getElementById('colorNotice'),
+        playBtn: document.getElementById('playBtn'),
+        playBtnLabel: document.getElementById('playBtnLabel'),
+        hintP1: document.getElementById('hintP1'),
+        hintP2: document.getElementById('hintP2'),
+        weaponModal: document.getElementById('weaponModal'),
+        closeWeaponModalBtn: document.getElementById('closeWeaponModalBtn'),
+        weaponModalTitle: document.getElementById('weaponModalTitle'),
+        weaponModalSub: document.getElementById('weaponModalSub'),
+        closeModalLabel: document.getElementById('closeModalLabel'),
+        weaponGrid: document.getElementById('weaponGrid'),
+        adModal: document.getElementById('adModal'),
+        adModalTitle: document.getElementById('adModalTitle'),
+        adModalDesc: document.getElementById('adModalDesc'),
+        adProgressBar: document.getElementById('adProgressBar'),
+        adCountdownText: document.getElementById('adCountdownText'),
+        cancelAdBtn: document.getElementById('cancelAdBtn'),
+        cancelAdLabel: document.getElementById('cancelAdLabel'),
+        wheelOverlay: document.getElementById('wheelOverlay'),
+        wheelTitle: document.getElementById('wheelTitle'),
+        wheelSubtitle: document.getElementById('wheelSubtitle'),
+        wheelResultLabel: document.getElementById('wheelResultLabel'),
+        wheelSelectedWeapon: document.getElementById('wheelSelectedWeapon'),
+        wheelCanvas: document.getElementById('wheelCanvas'),
+        hudP1Name: document.getElementById('hudP1Name'),
+        hudP2Name: document.getElementById('hudP2Name'),
+        hudP1HpText: document.getElementById('hudP1HpText'),
+        hudP2HpText: document.getElementById('hudP2HpText'),
+        hudP1HpBar: document.getElementById('hudP1HpBar'),
+        hudP2HpBar: document.getElementById('hudP2HpBar'),
+        hudRestartBtn: document.getElementById('hudRestartBtn'),
+        hudRestartLabel: document.getElementById('hudRestartLabel'),
+        hudMenuBtn: document.getElementById('hudMenuBtn'),
+        hudMenuLabel: document.getElementById('hudMenuLabel'),
+        arenaCanvas: document.getElementById('arenaCanvas'),
+        matchEndOverlay: document.getElementById('matchEndOverlay'),
+        winnerBanner: document.getElementById('winnerBanner'),
+        rewardSummary: document.getElementById('rewardSummary'),
+        rematchBtn: document.getElementById('rematchBtn'),
+        rematchBtnLabel: document.getElementById('rematchBtnLabel'),
+        backToMenuBtn: document.getElementById('backToMenuBtn'),
+        backToMenuLabel: document.getElementById('backToMenuLabel'),
+        stickZone: document.getElementById('stickZone'),
+        stickKnob: document.getElementById('stickKnob'),
+        touchDashBtn: document.getElementById('touchDashBtn'),
+        touchJumpBtn: document.getElementById('touchJumpBtn'),
+        touchAttackBtn: document.getElementById('touchAttackBtn'),
+        touchControls: document.getElementById('touchControls'),
+        dualTouchControls: document.getElementById('dualTouchControls'),
+        p1DualTouchPanel: document.getElementById('p1DualTouchPanel'),
+        p2DualTouchPanel: document.getElementById('p2DualTouchPanel'),
+        p1StickZone: document.getElementById('p1StickZone'),
+        p1StickKnob: document.getElementById('p1StickKnob'),
+        p1TouchDashBtn: document.getElementById('p1TouchDashBtn'),
+        p1TouchJumpBtn: document.getElementById('p1TouchJumpBtn'),
+        p1TouchAttackBtn: document.getElementById('p1TouchAttackBtn'),
+        p2StickZone: document.getElementById('p2StickZone'),
+        p2StickKnob: document.getElementById('p2StickKnob'),
+        p2TouchDashBtn: document.getElementById('p2TouchDashBtn'),
+        p2TouchJumpBtn: document.getElementById('p2TouchJumpBtn'),
+        p2TouchAttackBtn: document.getElementById('p2TouchAttackBtn')
+      };
+
+      function getWeaponById(id) {
+        return WEAPONS.find(w => w.id === id) || WEAPONS[0];
+      }
+
+      function renderLanguageSwitcher() {
+        const labels = LANG_SWITCHER_LABELS[state.lang] || LANG_SWITCHER_LABELS.ru;
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+          const code = btn.dataset.lang;
+          btn.textContent = labels[code] || code.toUpperCase();
+          const active = code === state.lang;
+          btn.className = active
+            ? 'lang-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold tracking-wide bg-indigo-600 text-white shadow cursor-pointer transition'
+            : 'lang-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold tracking-wide text-slate-400 hover:text-white cursor-pointer transition';
+        });
+      }
+
+      function renderEconomy() {
+        els.menuCoinValue.textContent = String(state.coins);
+        els.hudCoinValue.textContent = String(state.coins);
+      }
+
+      let colorNoticeTimeoutId = null;
+
+      function showColorNotice(msg) {
+        if (colorNoticeTimeoutId) {
+          clearTimeout(colorNoticeTimeoutId);
+          colorNoticeTimeoutId = null;
+        }
+        if (!msg) {
+          els.colorNotice.classList.add('hidden');
+          els.colorNotice.textContent = '';
+          return;
+        }
+        els.colorNotice.textContent = msg;
+        els.colorNotice.classList.remove('hidden');
+        colorNoticeTimeoutId = setTimeout(() => {
+          colorNoticeTimeoutId = null;
+          els.colorNotice.classList.add('hidden');
+          els.colorNotice.textContent = '';
+        }, 10000);
+      }
+
+      function setFighterColor(fighter, hexColor) {
+        const cleanHex = String(hexColor).toLowerCase();
+        const t = I18N[state.lang] || I18N.ru;
+
+        if (fighter === 'p1') {
+          if (state.mode === 'bot') {
+            state.p1Color = cleanHex;
+            if (cleanHex === PURE_RED) state.p2Color = PURE_BLUE;
+            else if (cleanHex === PURE_BLUE) state.p2Color = PURE_RED;
+            else if (state.p2Color.toLowerCase() === cleanHex) state.p2Color = PURE_RED;
+            showColorNotice('');
+          } else {
+            if (cleanHex === state.p2Color.toLowerCase()) {
+              showColorNotice(t.dupColorWarning);
+              return;
+            }
+            state.p1Color = cleanHex;
+            showColorNotice('');
+          }
+        } else if (fighter === 'p2') {
+          if (cleanHex === state.p1Color.toLowerCase()) {
+            showColorNotice(t.dupColorWarning);
+            return;
+          }
+          state.p2Color = cleanHex;
+          showColorNotice('');
+        }
+
+        savePersistentState();
+        renderColorControls();
+      }
+
+      function renderSwatchGroup(container, currentHex, fighter) {
+        container.innerHTML = '';
+        COLOR_SWATCHES.forEach(hex => {
+          const isSelected = hex.toLowerCase() === currentHex.toLowerCase();
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.style.backgroundColor = hex;
+          btn.className = isSelected
+            ? 'w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-white ring-2 ring-amber-300/80 scale-105 transition cursor-pointer'
+            : 'w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-white/25 opacity-85 hover:opacity-100 hover:scale-105 transition cursor-pointer';
+          btn.setAttribute('aria-label', hex);
+          btn.addEventListener('click', () => {
+            SoundEngine.click();
+            setFighterColor(fighter, hex);
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function renderBotDifficultyInline() {
+        const t = I18N[state.lang] || I18N.ru;
+        const labels = { easy: t.diffEasy, medium: t.diffMedium, hard: t.diffHard };
+        const activeStyles = {
+          easy: 'bg-emerald-500 text-slate-950 shadow-sm',
+          medium: 'bg-amber-400 text-slate-950 shadow-sm',
+          hard: 'bg-rose-500 text-white shadow-sm'
+        };
+        const idleStyles = {
+          easy: 'text-emerald-400 hover:bg-emerald-500/15',
+          medium: 'text-amber-300 hover:bg-amber-400/15',
+          hard: 'text-rose-400 hover:bg-rose-500/15'
+        };
+
+        els.botDifficultyInline.querySelectorAll('.diff-btn').forEach(btn => {
+          const d = btn.dataset.diff;
+          btn.textContent = labels[d];
+          const isCurrent = state.botDifficulty === d;
+          btn.className = `diff-btn px-2 py-0.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer ${isCurrent ? activeStyles[d] : idleStyles[d]}`;
+        });
+      }
+
+      function renderColorControls() {
+        els.p1Dot.style.backgroundColor = state.p1Color;
+        els.p2Dot.style.backgroundColor = state.p2Color;
+
+        const p1IsRed = state.p1Color.toLowerCase() === PURE_RED;
+        const p1IsBlue = state.p1Color.toLowerCase() === PURE_BLUE;
+        els.p1PureRedBtn.className = p1IsRed
+          ? 'flex-1 flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-xs font-extrabold border transition cursor-pointer bg-red-500 text-white border-red-300 shadow-sm'
+          : 'flex-1 flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-xs font-extrabold border transition cursor-pointer bg-red-500/15 text-red-300 border-red-500/40 hover:bg-red-500/25';
+        els.p1PureBlueBtn.className = p1IsBlue
+          ? 'flex-1 flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-xs font-extrabold border transition cursor-pointer bg-blue-500 text-white border-blue-300 shadow-sm'
+          : 'flex-1 flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-xs font-extrabold border transition cursor-pointer bg-blue-500/15 text-blue-300 border-blue-500/40 hover:bg-blue-500/25';
+
+        const p2IsRed = state.p2Color.toLowerCase() === PURE_RED;
+        const p2IsBlue = state.p2Color.toLowerCase() === PURE_BLUE;
+        els.p2PureRedBtn.className = p2IsRed
+          ? 'flex-1 flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-xs font-extrabold border transition cursor-pointer bg-red-500 text-white border-red-300 shadow-sm'
+          : 'flex-1 flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-xs font-extrabold border transition cursor-pointer bg-red-500/15 text-red-300 border-red-500/40 hover:bg-red-500/25';
+        els.p2PureBlueBtn.className = p2IsBlue
+          ? 'flex-1 flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-xs font-extrabold border transition cursor-pointer bg-blue-500 text-white border-blue-300 shadow-sm'
+          : 'flex-1 flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-xs font-extrabold border transition cursor-pointer bg-blue-500/15 text-blue-300 border-blue-500/40 hover:bg-blue-500/25';
+
+        renderSwatchGroup(els.p1Swatches, state.p1Color, 'p1');
+        renderSwatchGroup(els.p2Swatches, state.p2Color, 'p2');
+      }
+
+      function getFighterDisplayName(slot, isBot) {
+        const t = I18N[state.lang] || I18N.ru;
+        if (slot === 1) {
+          const custom = (state.p1Name || '').trim();
+          return custom || t.p1Name;
+        }
+        if (isBot) return t.botName;
+        const custom = (state.p2Name || '').trim();
+        return custom || t.p2Name;
+      }
+
+      function applyTheme() {
+        const isLight = state.theme === 'light';
+        document.body.className = isLight
+          ? 'bg-slate-100 text-slate-900 antialiased'
+          : 'bg-slate-950 text-slate-100 antialiased';
+
+        const menuCard = els.menuScreen.querySelector('.max-w-4xl');
+        if (menuCard) {
+          menuCard.className = isLight
+            ? 'relative z-10 w-full max-w-4xl rounded-3xl bg-white/95 border border-slate-200 shadow-2xl backdrop-blur-xl p-3.5 sm:p-6 my-auto text-slate-900'
+            : 'relative z-10 w-full max-w-4xl rounded-3xl bg-slate-900/92 border border-slate-700/80 shadow-2xl backdrop-blur-xl p-3.5 sm:p-6 my-auto text-slate-100';
+        }
+
+        const settingsCard = els.settingsModal.querySelector('.max-w-sm');
+        if (settingsCard) {
+          settingsCard.className = isLight
+            ? 'w-full max-w-sm rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4 text-slate-900'
+            : 'w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl p-5 space-y-4 text-slate-100';
+        }
+
+        const infoCard = els.gameInfoModal.querySelector('.max-w-md');
+        if (infoCard) {
+          infoCard.className = isLight
+            ? 'w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4 text-slate-900'
+            : 'w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl p-5 space-y-4 text-slate-100';
+        }
+      }
+
+      function renderSettingsControls() {
+        const t = I18N[state.lang] || I18N.ru;
+        els.settingsTitle.textContent = t.settingsTitle;
+        els.closeSettingsBtn.textContent = t.close;
+        els.settingsSoundLabel.textContent = t.settingsSoundLabel;
+        els.settingsSoundDesc.textContent = t.settingsSoundDesc;
+        els.settingsThemeLabel.textContent = t.settingsThemeLabel;
+        els.themeDarkBtn.textContent = t.themeDark;
+        els.themeLightBtn.textContent = t.themeLight;
+        els.settingsInfoTitle.textContent = t.settingsInfoTitle;
+        els.settingsInfoDesc.textContent = t.settingsInfoDesc;
+        els.openGameInfoBtn.textContent = t.openInfo;
+        els.gameInfoTitle.textContent = t.settingsInfoTitle;
+        els.closeGameInfoBtn.textContent = t.close;
+        els.gameInfoBody.innerHTML = (t.gameInfoText || []).map(line => `<p>${line}</p>`).join('');
+
+        els.settingsSoundToggleBtn.textContent = state.muted ? t.soundOff : t.soundOn;
+        els.settingsSoundToggleBtn.className = state.muted
+          ? 'rounded-xl px-3.5 py-2 text-xs font-extrabold border transition cursor-pointer bg-rose-500/20 text-rose-300 border-rose-500/40'
+          : 'rounded-xl px-3.5 py-2 text-xs font-extrabold border transition cursor-pointer bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+
+        const isDark = state.theme === 'dark';
+        els.themeDarkBtn.className = isDark
+          ? 'theme-btn rounded-xl py-2 px-3 text-xs font-extrabold border transition cursor-pointer bg-indigo-600 text-white border-indigo-400'
+          : 'theme-btn rounded-xl py-2 px-3 text-xs font-extrabold border transition cursor-pointer bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
+        els.themeLightBtn.className = !isDark
+          ? 'theme-btn rounded-xl py-2 px-3 text-xs font-extrabold border transition cursor-pointer bg-indigo-600 text-white border-indigo-400'
+          : 'theme-btn rounded-xl py-2 px-3 text-xs font-extrabold border transition cursor-pointer bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
+      }
+
+      function renderUI() {
+        const t = I18N[state.lang] || I18N.ru;
+        document.documentElement.lang = state.lang;
+
+        applyTheme();
+        renderLanguageSwitcher();
+        renderEconomy();
+        renderSettingsControls();
+        renderBotDifficultyInline();
+        renderColorControls();
+
+        els.gameTitle.textContent = t.title;
+        els.gameSubtitle.textContent = t.subtitle;
+        els.settingsTitle.textContent = t.settingsTitle;
+        els.modeBotLabel.textContent = t.modeBot;
+        els.modeLocalLabel.textContent = t.modeLocal;
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          const active = btn.dataset.mode === state.mode;
+          btn.className = active
+            ? 'mode-btn flex items-center justify-center gap-2 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-extrabold border bg-indigo-600 text-white border-indigo-400 shadow-md cursor-pointer transition'
+            : 'mode-btn flex items-center justify-center gap-2 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-bold border bg-slate-950/70 text-slate-300 border-slate-800 hover:border-slate-600 cursor-pointer transition';
+        });
+
+        const p1W = getWeaponById(state.p1WeaponId);
+        const isBot = state.mode === 'bot';
+        els.p1NameInput.placeholder = t.p1Name;
+        if (document.activeElement !== els.p1NameInput) els.p1NameInput.value = state.p1Name;
+        const lockP1InBot = isBot && state.hasSeenWelcomeName;
+        els.p1NameInput.readOnly = lockP1InBot;
+        els.p1NameInput.classList.toggle('opacity-85', lockP1InBot);
+        els.p1NameInput.classList.toggle('cursor-pointer', lockP1InBot);
+        els.p1RenameBtn.textContent = t.renameBtnLabel(RENAME_COST);
+        els.p1RenameBtn.classList.toggle('hidden', !lockP1InBot);
+        els.p1Badge.textContent = 'P1';
+        els.p1RedLabel.textContent = t.red;
+        els.p1BlueLabel.textContent = t.blue;
+        els.p1WeaponCaption.textContent = t.weaponLabel;
+        els.p1WeaponName.textContent = p1W.name[state.lang] || p1W.name.ru;
+        els.p1WeaponMeta.textContent = `${t.damageShort}: ${p1W.damage} • ${t.speedShort}: ${Math.round(p1W.speedMult * 100)}%`;
+        els.catalogBtnLabel1.textContent = t.catalogBtn;
+        els.catalogBtnLabel2.textContent = t.catalogBtn;
+
+        els.botDifficultyInline.classList.toggle('hidden', !isBot);
+        els.openCatalogP2Btn.classList.toggle('hidden', isBot);
+
+        if (isBot) {
+          els.p2Title.classList.remove('hidden');
+          els.p2NameInput.classList.add('hidden');
+          els.p2Title.textContent = t.botName;
+          els.p2Badge.textContent = 'AI';
+          els.p2WeaponCaption.textContent = t.botWeaponLabel;
+          els.p2WeaponName.textContent = t.wheelWeaponTitle;
+          els.p2WeaponMeta.textContent = t.wheelWeaponSub;
+        } else {
+          els.p2Title.classList.add('hidden');
+          els.p2NameInput.classList.remove('hidden');
+          els.p2NameInput.placeholder = t.p2Name;
+          if (document.activeElement !== els.p2NameInput) els.p2NameInput.value = state.p2Name;
+          els.p2Badge.textContent = 'P2';
+          const p2W = getWeaponById(state.p2WeaponId);
+          els.p2WeaponCaption.textContent = t.weaponLabel;
+          els.p2WeaponName.textContent = p2W.name[state.lang] || p2W.name.ru;
+          els.p2WeaponMeta.textContent = `${t.damageShort}: ${p2W.damage} • ${t.speedShort}: ${Math.round(p2W.speedMult * 100)}%`;
+        }
+
+        els.p2RedLabel.textContent = t.red;
+        els.p2BlueLabel.textContent = t.blue;
+        els.playBtnLabel.textContent = t.play;
+
+        els.wheelTitle.textContent = t.wheelModalTitle;
+        els.wheelSubtitle.textContent = t.wheelModalSub;
+        els.wheelResultLabel.textContent = t.wheelResultLabel;
+
+        els.weaponModalTitle.textContent = t.weaponModalTitle;
+        els.weaponModalSub.textContent = t.weaponModalSub;
+        els.closeModalLabel.textContent = t.close;
+
+        els.hudRestartLabel.textContent = t.restart;
+        els.hudMenuLabel.textContent = t.menu;
+        els.rematchBtnLabel.textContent = t.playAgain;
+        els.backToMenuLabel.textContent = t.backToMenu;
+
+        els.hintP1.textContent = t.hintP1;
+        els.hintP2.textContent = t.hintP2;
+        els.touchDashBtn.textContent = t.touchDash;
+        els.touchJumpBtn.textContent = t.touchJump;
+        els.touchAttackBtn.textContent = t.touchAttack;
+        els.p1TouchDashBtn.textContent = t.touchDash;
+        els.p1TouchJumpBtn.textContent = t.touchJump;
+        els.p1TouchAttackBtn.textContent = t.touchAttack;
+        els.p2TouchDashBtn.textContent = t.touchDash;
+        els.p2TouchJumpBtn.textContent = t.touchJump;
+        els.p2TouchAttackBtn.textContent = t.touchAttack;
+
+        updateTouchLayoutMode();
+      }
+
+      function updateTouchLayoutMode() {
+        const isLocal2p = state.mode === 'local2p';
+        const showTouch = IS_COARSE_POINTER || window.innerWidth <= 1024;
+        els.touchControls.classList.toggle('hidden', isLocal2p || !showTouch);
+        els.dualTouchControls.classList.toggle('hidden', !isLocal2p || !showTouch);
+        els.p1StickZone.style.borderColor = state.p1Color;
+        els.p2StickZone.style.borderColor = state.p2Color;
+        els.p1DualTouchPanel.style.borderColor = 'transparent';
+        els.p2DualTouchPanel.style.borderColor = 'transparent';
+        els.p1TouchAttackBtn.style.backgroundColor = `${state.p1Color}55`;
+        els.p1TouchAttackBtn.style.borderColor = state.p1Color;
+        els.p2TouchAttackBtn.style.backgroundColor = `${state.p2Color}55`;
+        els.p2TouchAttackBtn.style.borderColor = state.p2Color;
+      }
+
+      function openNamePrompt(action) {
+        const t = I18N[state.lang] || I18N.ru;
+        state.pendingNameAction = action;
+        const isWelcome = action === 'welcome' || !state.hasSeenWelcomeName;
+        const isPaidRename = action === 'paid_rename';
+
+        els.namePromptTitle.textContent = isWelcome
+          ? t.welcomeNameTitle
+          : (isPaidRename ? t.renameModalTitle : t.namePromptTitle);
+        els.namePromptDesc.textContent = isWelcome
+          ? t.welcomeNameDesc
+          : (isPaidRename ? t.renameModalDesc : t.namePromptDesc);
+        els.promptP1Label.textContent = t.p1Name;
+        els.promptP2Label.textContent = t.p2Name;
+        els.promptCancelLabel.textContent = t.namePromptCancel;
+        els.promptConfirmLabel.textContent = isPaidRename ? t.renameConfirmBtn : t.namePromptConfirm;
+        els.promptCancelBtn.classList.toggle('hidden', isWelcome);
+
+        els.promptP1Input.value = state.p1Name || '';
+        els.promptP1Input.placeholder = t.p1Name;
+
+        const needsP2 = state.mode === 'local2p' && !isPaidRename;
+        els.promptP2Wrap.classList.toggle('hidden', !needsP2);
+        els.promptP2Input.value = state.p2Name || '';
+        els.promptP2Input.placeholder = t.p2Name;
+
+        els.namePromptModal.classList.remove('hidden');
+        setTimeout(() => els.promptP1Input.focus(), 30);
+      }
+
+      function closeNamePrompt() {
+        state.pendingNameAction = null;
+        els.namePromptModal.classList.add('hidden');
+      }
+
+      let adIntervalId = null;
+
+      function cancelAdModal() {
+        if (adIntervalId) {
+          clearInterval(adIntervalId);
+          adIntervalId = null;
+        }
+        els.adModal.classList.add('hidden');
+      }
+
+      function closeWeaponModal() {
+        els.weaponModal.classList.add('hidden');
+      }
+
+      function startAdForWeapon(weapon, target) {
+        cancelAdModal();
+        const t = I18N[state.lang] || I18N.ru;
+        const totalSeconds = 40;
+        let remaining = totalSeconds;
+
+        els.adModalTitle.textContent = t.adModalTitle;
+        els.adModalDesc.textContent = `${t.adModalDesc} ${weapon.name[state.lang] || weapon.name.ru}`;
+        els.cancelAdLabel.textContent = t.adCancel;
+        els.adCountdownText.textContent = `${remaining}${t.adSec}`;
+        els.adProgressBar.style.width = '0%';
+        els.adModal.classList.remove('hidden');
+
+        adIntervalId = setInterval(() => {
+          remaining -= 1;
+          const pct = Math.min(100, Math.round(((totalSeconds - remaining) / totalSeconds) * 100));
+          els.adProgressBar.style.width = `${pct}%`;
+          els.adCountdownText.textContent = `${Math.max(0, remaining)}${t.adSec}`;
+
+          if (remaining <= 0) {
+            cancelAdModal();
+            if (target === 'p2') state.p2WeaponId = weapon.id;
+            else state.p1WeaponId = weapon.id;
+            savePersistentState();
+            SoundEngine.win();
+            renderUI();
+            closeWeaponModal();
+          }
+        }, 1000);
+      }
+
+      function openWeaponModal(target) {
+        state.catalogTarget = target;
+        const t = I18N[state.lang] || I18N.ru;
+        const activeId = target === 'p2' ? state.p2WeaponId : state.p1WeaponId;
+
+        els.weaponGrid.innerHTML = '';
+        WEAPONS.forEach((w, index) => {
+          const isEquipped = w.id === activeId;
+          const requiresAd = index >= 3;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = isEquipped
+            ? 'text-left rounded-2xl bg-indigo-950/75 border-2 border-indigo-400 p-3.5 transition cursor-pointer flex flex-col justify-between gap-2'
+            : requiresAd
+              ? 'text-left rounded-2xl bg-slate-950/75 hover:bg-amber-950/30 border border-amber-500/40 p-3.5 transition cursor-pointer flex flex-col justify-between gap-2'
+              : 'text-left rounded-2xl bg-slate-950/75 hover:bg-slate-800/75 border border-slate-700/80 p-3.5 transition cursor-pointer flex flex-col justify-between gap-2';
+
+          const wName = w.name[state.lang] || w.name.ru;
+          const spdPct = Math.round(w.speedMult * 100);
+          const badgeClass = isEquipped
+            ? 'bg-indigo-500 text-white'
+            : requiresAd
+              ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+              : 'bg-slate-800 text-slate-300';
+          const badgeText = isEquipped ? t.selectedBadge : (requiresAd ? t.adBadge : t.selectBadge);
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color: ${w.color}"></span>
+                <span class="font-extrabold text-sm text-white truncate">${wName}</span>
+              </div>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${badgeClass}">${badgeText}</span>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-300 pt-1 border-t border-slate-800/80">
+              <span>${t.damageShort}: <strong class="text-amber-300">${w.damage}</strong></span>
+              <span>${t.speedShort}: <strong class="text-emerald-300">${spdPct}%</strong></span>
+            </div>
+          `;
+
+          card.addEventListener('click', () => {
+            SoundEngine.click();
+            if (requiresAd && !isEquipped) {
+              startAdForWeapon(w, target);
+              return;
+            }
+            if (state.catalogTarget === 'p2') state.p2WeaponId = w.id;
+            else state.p1WeaponId = w.id;
+            savePersistentState();
+            renderUI();
+            closeWeaponModal();
+          });
+
+          els.weaponGrid.appendChild(card);
+        });
+
+        els.weaponModal.classList.remove('hidden');
+      }
+
+      let wheelRafId = null;
+      let wheelTimeoutId = null;
+
+      function clearWheelTimers() {
+        if (wheelRafId) { cancelAnimationFrame(wheelRafId); wheelRafId = null; }
+        if (wheelTimeoutId) { clearTimeout(wheelTimeoutId); wheelTimeoutId = null; }
+      }
+
+      function drawWheel(angleRad) {
+        const canvas = els.wheelCanvas;
+        const ctx = canvas.getContext('2d');
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const radius = cx - 6;
+        const sliceCount = WEAPONS.length;
+        const arc = (Math.PI * 2) / sliceCount;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < sliceCount; i++) {
+          const w = WEAPONS[i];
+          const startAngle = angleRad + i * arc;
+          const endAngle = startAngle + arc;
+
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, radius, startAngle, endAngle);
+          ctx.closePath();
+          ctx.fillStyle = (i % 2 === 0) ? '#1e293b' : '#0f172a';
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.stroke();
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(startAngle + arc / 2);
+          ctx.fillStyle = w.color;
+          ctx.beginPath();
+          ctx.arc(radius * 0.42, 0, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText((w.name[state.lang] || w.name.ru).slice(0, 12), radius - 14, 3.5);
+          ctx.restore();
+        }
+      }
+
+      function runPreBattleWheel(onComplete) {
+        clearWheelTimers();
+        state.screen = 'wheel';
+        els.wheelOverlay.classList.remove('hidden');
+
+        const winIndex = Math.floor(Math.random() * WEAPONS.length);
+        const chosenWeapon = WEAPONS[winIndex];
+        state.botRolledWeaponId = chosenWeapon.id;
+
+        const sliceCount = WEAPONS.length;
+        const arc = (Math.PI * 2) / sliceCount;
+        const targetSliceCenter = winIndex * arc + arc / 2;
+        const finalAngle = (-Math.PI / 2 - targetSliceCenter) + Math.PI * 2 * 5;
+        const startAngle = Math.random() * Math.PI * 2;
+        const duration = 1650;
+        const t0 = performance.now();
+        let lastTickIndex = -1;
+
+        els.wheelSelectedWeapon.textContent = '...';
+
+        function step(now) {
+          const progress = Math.min(1, (now - t0) / duration);
+          const eased = 1 - Math.pow(1 - progress, 4);
+          const currentAngle = startAngle + (finalAngle - startAngle) * eased;
+          drawWheel(currentAngle);
+
+          const normalizedPointer = (((-Math.PI / 2 - currentAngle) % (Math.PI * 2)) + (Math.PI * 2)) % (Math.PI * 2);
+          const currentIdx = Math.floor(normalizedPointer / arc) % sliceCount;
+          if (currentIdx !== lastTickIndex && progress < 0.96) {
+            lastTickIndex = currentIdx;
+            SoundEngine.tick();
+          }
+
+          if (progress < 1) {
+            wheelRafId = requestAnimationFrame(step);
+          } else {
+            drawWheel(finalAngle);
+            els.wheelSelectedWeapon.textContent = chosenWeapon.name[state.lang] || chosenWeapon.name.ru;
+            SoundEngine.win();
+            wheelTimeoutId = setTimeout(() => {
+              wheelTimeoutId = null;
+              els.wheelOverlay.classList.add('hidden');
+              onComplete();
+            }, 520);
+          }
+        }
+
+        wheelRafId = requestAnimationFrame(step);
+      }
+
+      const GRAVITY = 1580;
+      const BASE_MOVE_SPEED = 275;
+      const JUMP_VELOCITY = -620;
+      const DASH_SPEED = 660;
+
+      const world = { width: 1280, height: 720, groundY: 610, platforms: [], fighters: [], projectiles: [], particles: [], aiTimer: 0, aiDesiredDir: 0 };
+      const keysDown = new Set();
+      let mouseAttackHeld = false;
+      const touchState = { moveX: 0, jump: false, dash: false, attack: false };
+      let stickJumpTriggered = false;
+      let stickPointerId = null;
+      const activeTouchButtons = new Map();
+      const p1Touch = { moveX: 0, jump: false, dash: false, attack: false, stickPointerId: null, stickJumpTriggered: false, buttons: new Map(), activeAction: null };
+      const p2Touch = { moveX: 0, jump: false, dash: false, attack: false, stickPointerId: null, stickJumpTriggered: false, buttons: new Map(), activeAction: null };
+      let singleActiveAction = null;
+
+      function clearAllInputStates() {
+        keysDown.clear();
+        mouseAttackHeld = false;
+        touchState.moveX = 0;
+        touchState.jump = false;
+        touchState.dash = false;
+        touchState.attack = false;
+        stickJumpTriggered = false;
+        activeTouchButtons.clear();
+        singleActiveAction = null;
+        stickPointerId = null;
+        els.touchJumpBtn.classList.remove('touch-btn-active');
+        els.touchDashBtn.classList.remove('touch-btn-active');
+        els.touchAttackBtn.classList.remove('touch-btn-active');
+        els.stickKnob.style.transform = 'translate(0px, 0px)';
+
+        p1Touch.moveX = 0; p1Touch.jump = false; p1Touch.dash = false; p1Touch.attack = false;
+        p1Touch.stickPointerId = null; p1Touch.stickJumpTriggered = false; p1Touch.buttons.clear(); p1Touch.activeAction = null;
+        els.p1StickKnob.style.transform = 'translate(0px, 0px)';
+        els.p1TouchJumpBtn.classList.remove('touch-btn-active');
+        els.p1TouchDashBtn.classList.remove('touch-btn-active');
+        els.p1TouchAttackBtn.classList.remove('touch-btn-active');
+
+        p2Touch.moveX = 0; p2Touch.jump = false; p2Touch.dash = false; p2Touch.attack = false;
+        p2Touch.stickPointerId = null; p2Touch.stickJumpTriggered = false; p2Touch.buttons.clear(); p2Touch.activeAction = null;
+        els.p2StickKnob.style.transform = 'translate(0px, 0px)';
+        els.p2TouchJumpBtn.classList.remove('touch-btn-active');
+        els.p2TouchDashBtn.classList.remove('touch-btn-active');
+        els.p2TouchAttackBtn.classList.remove('touch-btn-active');
+      }
+
+      function resizeArenaCanvas() {
+        const container = els.arenaCanvas.parentElement;
+        if (!container) return;
+        const rect = container.getBoundingClientRect();
+        const maxDpr = IS_COARSE_POINTER ? 1.5 : 2;
+        const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+        const w = Math.max(320, Math.floor(rect.width));
+        const h = Math.max(240, Math.floor(rect.height));
+
+        els.arenaCanvas.width = Math.floor(w * dpr);
+        els.arenaCanvas.height = Math.floor(h * dpr);
+
+        const ctx = els.arenaCanvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        world.width = w;
+        world.height = h;
+        world.groundY = Math.round(h * 0.84);
+
+        const platW = Math.min(180, Math.max(92, Math.round(w * 0.16)));
+        world.platforms = [
+          { x: Math.round(w * 0.24 - platW / 2), y: Math.round(world.groundY - h * 0.125), w: platW, h: 12 },
+          { x: Math.round(w * 0.76 - platW / 2), y: Math.round(world.groundY - h * 0.125), w: platW, h: 12 },
+          { x: Math.round(w * 0.5 - platW / 2), y: Math.round(world.groundY - h * 0.235), w: platW, h: 12 }
+        ];
+      }
+
+      function createFighter(slot, isBot, color, weaponId) {
+        const startX = slot === 1 ? Math.round(world.width * 0.22) : Math.round(world.width * 0.78);
+        const w = 36, h = 52;
+        return {
+          slot, isBot, name: getFighterDisplayName(slot, isBot), color,
+          weapon: getWeaponById(weaponId), x: startX, y: world.groundY - h, vx: 0, vy: 0, w, h,
+          facing: slot === 1 ? 1 : -1, aimAngle: slot === 1 ? 0 : Math.PI,
+          hp: 100, maxHp: 100, onGround: true, fireCooldown: 0, dashCooldown: 0, dashTimer: 0, hitFlash: 0
+        };
+      }
+
+      function spawnParticles(x, y, color, count = 8) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 70 + Math.random() * 210;
+          world.particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 40, life: 0.28 + Math.random() * 0.24, maxLife: 0.5, size: 2.5 + Math.random() * 3.5, color });
+        }
+      }
+
+      function fireWeapon(shooter, target) {
+        if (shooter.fireCooldown > 0 || state.matchEnded) return;
+        const wep = shooter.weapon;
+        shooter.fireCooldown = wep.fireCooldown;
+
+        let baseAngle = shooter.facing === 1 ? 0 : Math.PI;
+        if (shooter.isBot && target) {
+          const cfg = BOT_DIFFICULTIES[state.botDifficulty] || BOT_DIFFICULTIES.medium;
+          const dx = (target.x + target.w / 2) - (shooter.x + shooter.w / 2);
+          const dy = (target.y + target.h / 2) - (shooter.y + shooter.h / 2);
+          const jitter = (Math.random() - 0.5) * 2 * cfg.aimJitter;
+          baseAngle = Math.atan2(dy, dx) + jitter;
+          shooter.facing = Math.cos(baseAngle) >= 0 ? 1 : -1;
+        }
+        shooter.aimAngle = baseAngle;
+
+        const muzzleX = shooter.x + shooter.w / 2 + Math.cos(baseAngle) * 24;
+        const muzzleY = shooter.y + shooter.h * 0.45 + Math.sin(baseAngle) * 24;
+        const pellets = wep.pellets || 1;
+        const spread = wep.spread || 0;
+
+        for (let p = 0; p < pellets; p++) {
+          const offset = pellets > 1 ? ((p / (pellets - 1)) - 0.5) * spread * 2 : 0;
+          const ang = baseAngle + offset;
+          world.projectiles.push({ ownerSlot: shooter.slot, x: muzzleX, y: muzzleY, vx: Math.cos(ang) * wep.projSpeed, vy: Math.sin(ang) * wep.projSpeed, damage: wep.damage, radius: wep.radius || 5, color: wep.color, life: 1.4 });
+        }
+        SoundEngine.shoot(wep.type);
+      }
+
+      function triggerJump(f) {
+        if (!f.onGround || state.matchEnded) return;
+        f.vy = JUMP_VELOCITY;
+        f.onGround = false;
+        SoundEngine.jump();
+        spawnParticles(f.x + f.w / 2, f.y + f.h, '#94a3b8', 5);
+      }
+
+      function triggerDash(f) {
+        if (f.dashCooldown > 0 || f.dashTimer > 0 || state.matchEnded) return;
+        const dir = f.vx !== 0 ? Math.sign(f.vx) : f.facing;
+        f.vx = dir * DASH_SPEED;
+        f.dashTimer = 0.15;
+        f.dashCooldown = 0.85;
+        SoundEngine.dash();
+        spawnParticles(f.x + f.w / 2, f.y + f.h / 2, f.color, 7);
+      }
+
+      function updateBotAI(bot, player, dt) {
+        const cfg = BOT_DIFFICULTIES[state.botDifficulty] || BOT_DIFFICULTIES.medium;
+        world.aiTimer -= dt;
+        const dx = player.x - bot.x;
+        const absDx = Math.abs(dx);
+        const dy = player.y - bot.y;
+
+        if (world.aiTimer <= 0) {
+          world.aiTimer = cfg.reactionDelay * (0.75 + Math.random() * 0.5);
+          let incomingThreat = false;
+          for (let i = 0; i < world.projectiles.length; i++) {
+            const pr = world.projectiles[i];
+            if (pr.ownerSlot !== bot.slot && Math.abs(pr.x - (bot.x + bot.w / 2)) < 180 && Math.abs(pr.y - (bot.y + bot.h / 2)) < 55) {
+              incomingThreat = true;
+              break;
+            }
+          }
+          if (incomingThreat && Math.random() < cfg.dodgeChance) {
+            triggerDash(bot);
+            if (Math.random() < cfg.jumpChance * 12) triggerJump(bot);
+          }
+          if (absDx > 290) world.aiDesiredDir = Math.sign(dx);
+          else if (absDx < 120) world.aiDesiredDir = -Math.sign(dx || 1);
+          else world.aiDesiredDir = (Math.random() < 0.5 ? -1 : 1) * Math.sign(dx || 1);
+
+          if ((dy < -45 || Math.random() < cfg.jumpChance * 10) && bot.onGround) triggerJump(bot);
+        }
+
+        const speed = BASE_MOVE_SPEED * bot.weapon.speedMult * cfg.moveSpeedMult;
+        if (bot.dashTimer <= 0) bot.vx = world.aiDesiredDir * speed;
+        if (Math.abs(dx) > 10) bot.facing = dx >= 0 ? 1 : -1;
+
+        const effectiveFireCooldown = bot.weapon.fireCooldown * cfg.fireIntervalMult;
+        if (bot.fireCooldown <= 0 && absDx < world.width * 0.85) {
+          fireWeapon(bot, player);
+          bot.fireCooldown = effectiveFireCooldown;
+        }
+      }
+
+      function updateFighterPhysics(f, dt) {
+        if (f.fireCooldown > 0) f.fireCooldown = Math.max(0, f.fireCooldown - dt);
+        if (f.dashCooldown > 0) f.dashCooldown = Math.max(0, f.dashCooldown - dt);
+        if (f.hitFlash > 0) f.hitFlash = Math.max(0, f.hitFlash - dt);
+        if (f.dashTimer > 0) f.dashTimer = Math.max(0, f.dashTimer - dt);
+
+        const prevY = f.y;
+        f.vy += GRAVITY * dt;
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+
+        if (f.x < 12) { f.x = 12; if (f.vx < 0) f.vx = 0; }
+        else if (f.x + f.w > world.width - 12) { f.x = world.width - 12 - f.w; if (f.vx > 0) f.vx = 0; }
+
+        f.onGround = false;
+        if (f.vy >= 0) {
+          for (let i = 0; i < world.platforms.length; i++) {
+            const plat = world.platforms[i];
+            if ((f.x + f.w - 4) > plat.x && (f.x + 4) < (plat.x + plat.w) && (prevY + f.h) <= plat.y + 8 && (f.y + f.h) >= plat.y) {
+              f.y = plat.y - f.h;
+              f.vy = 0;
+              f.onGround = true;
+              break;
+            }
+          }
+        }
+        if (f.y + f.h >= world.groundY) { f.y = world.groundY - f.h; f.vy = 0; f.onGround = true; }
+      }
+
+      function updateHudBars() {
+        const f1 = world.fighters[0], f2 = world.fighters[1];
+        if (!f1 || !f2) return;
+        const hp1 = Math.max(0, Math.ceil(f1.hp)), hp2 = Math.max(0, Math.ceil(f2.hp));
+        if (
+          els.hudP1Name.textContent === f1.name &&
+          els.hudP2Name.textContent === f2.name &&
+          els.hudP1HpText.textContent === String(hp1) &&
+          els.hudP2HpText.textContent === String(hp2)
+        ) {
+          return;
+        }
+        els.hudP1Name.textContent = f1.name;
+        els.hudP2Name.textContent = f2.name;
+        els.hudP1HpText.textContent = String(hp1);
+        els.hudP2HpText.textContent = String(hp2);
+        els.hudP1HpBar.style.width = `${(hp1 / f1.maxHp) * 100}%`;
+        els.hudP1HpBar.style.backgroundColor = f1.color;
+        els.hudP2HpBar.style.width = `${(hp2 / f2.maxHp) * 100}%`;
+        els.hudP2HpBar.style.backgroundColor = f2.color;
+      }
+
+      function finishMatch(winnerSlot) {
+        if (state.matchEnded) return;
+        state.matchEnded = true;
+        clearAllInputStates();
+        world.fighters.forEach(f => { f.vx = 0; f.dashTimer = 0; f.fireCooldown = 999; });
+
+        const t = I18N[state.lang] || I18N.ru;
+        const f1 = world.fighters[0];
+        const f2 = world.fighters[1];
+        const p1Label = (f1 && f1.name) || getFighterDisplayName(1, false);
+        const p2Label = (f2 && f2.name) || getFighterDisplayName(2, Boolean(f2 && f2.isBot));
+        const diffCfg = BOT_DIFFICULTIES[state.botDifficulty] || BOT_DIFFICULTIES.medium;
+
+        let earned = 0;
+        if (winnerSlot === 1) {
+          els.winnerBanner.textContent = t.winP1(p1Label);
+          earned = state.mode === 'bot' ? diffCfg.reward : 20;
+          SoundEngine.win();
+        } else if (winnerSlot === 2) {
+          els.winnerBanner.textContent = f2 && f2.isBot ? t.winBot : t.winP2(p2Label);
+          earned = (f2 && f2.isBot) ? 0 : 12;
+          if (!f2 || !f2.isBot) SoundEngine.win();
+        } else {
+          els.winnerBanner.textContent = t.draw;
+          earned = state.mode === 'bot' ? 0 : 10;
+        }
+
+        state.coins += earned;
+        savePersistentState();
+        renderEconomy();
+        els.rewardSummary.textContent = t.rewardText(earned);
+        els.matchEndOverlay.classList.remove('hidden');
+      }
+
+      function updateBattle(dt) {
+        if (state.screen !== 'battle') return;
+        const f1 = world.fighters[0], f2 = world.fighters[1];
+        if (!f1 || !f2) return;
+
+        const p1Speed = BASE_MOVE_SPEED * f1.weapon.speedMult;
+        let move1 = 0;
+        if (keysDown.has('KeyA')) move1 -= 1;
+        if (keysDown.has('KeyD')) move1 += 1;
+        if (Math.abs(touchState.moveX) > 0.12) move1 = touchState.moveX;
+        if (Math.abs(p1Touch.moveX) > 0.12) move1 = p1Touch.moveX;
+        if (f1.dashTimer <= 0) f1.vx = move1 * p1Speed;
+        if (Math.abs(move1) > 0.1) f1.facing = move1 > 0 ? 1 : -1;
+
+        if (touchState.jump || p1Touch.jump || keysDown.has('Space')) triggerJump(f1);
+        if (keysDown.has('KeyS') || touchState.dash || p1Touch.dash) triggerDash(f1);
+        if (mouseAttackHeld || touchState.attack || p1Touch.attack) fireWeapon(f1, f2);
+
+        if (f2.isBot) {
+          if (!state.matchEnded) updateBotAI(f2, f1, dt);
+        } else {
+          const p2Speed = BASE_MOVE_SPEED * f2.weapon.speedMult;
+          let move2 = 0;
+          if (keysDown.has('ArrowLeft')) move2 -= 1;
+          if (keysDown.has('ArrowRight')) move2 += 1;
+          if (Math.abs(p2Touch.moveX) > 0.12) move2 = p2Touch.moveX;
+          if (f2.dashTimer <= 0) f2.vx = move2 * p2Speed;
+          if (Math.abs(move2) > 0.1) f2.facing = move2 > 0 ? 1 : -1;
+          if (keysDown.has('ArrowUp') || p2Touch.jump) triggerJump(f2);
+          if (keysDown.has('ArrowDown') || p2Touch.dash) triggerDash(f2);
+          if (keysDown.has('Enter') || keysDown.has('KeyK') || p2Touch.attack) fireWeapon(f2, f1);
+        }
+
+        updateFighterPhysics(f1, dt);
+        updateFighterPhysics(f2, dt);
+
+        for (let i = world.projectiles.length - 1; i >= 0; i--) {
+          const pr = world.projectiles[i];
+          pr.x += pr.vx * dt;
+          pr.y += pr.vy * dt;
+          pr.life -= dt;
+          if (pr.life <= 0 || pr.x < -30 || pr.x > world.width + 30 || pr.y < -30 || pr.y > world.height + 30) {
+            world.projectiles.splice(i, 1);
+            continue;
+          }
+          const target = pr.ownerSlot === 1 ? f2 : f1;
+          if (!state.matchEnded && pr.x + pr.radius > target.x && pr.x - pr.radius < target.x + target.w && pr.y + pr.radius > target.y && pr.y - pr.radius < target.y + target.h) {
+            target.hp = Math.max(0, target.hp - pr.damage);
+            target.hitFlash = 0.12;
+            SoundEngine.hit();
+            spawnParticles(pr.x, pr.y, pr.color, 9);
+            world.projectiles.splice(i, 1);
+            if (target.hp <= 0) finishMatch(pr.ownerSlot);
+          }
+        }
+
+        for (let i = world.particles.length - 1; i >= 0; i--) {
+          const pt = world.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 420 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) world.particles.splice(i, 1);
+        }
+
+        updateHudBars();
+      }
+
+      function drawFighter(ctx, f) {
+        ctx.save();
+        const cx = f.x + f.w / 2;
+        const bottomY = f.y + f.h;
+        const dir = f.facing;
+        const isMoving = Math.abs(f.vx) > 20 && f.onGround;
+        const walkTime = performance.now() * 0.015;
+        const legSwing = isMoving ? Math.sin(walkTime) * 10 : (!f.onGround ? 6 : 0);
+        const bodyBob = isMoving ? Math.abs(Math.cos(walkTime)) * 2.5 : 0;
+        const primaryColor = f.hitFlash > 0 ? '#ffffff' : f.color;
+
+        if (f.onGround) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(cx, bottomY, 15, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const hipY = bottomY - 17 - bodyBob;
+        const shoulderY = bottomY - 34 - bodyBob;
+        const headY = bottomY - 43 - bodyBob;
+
+        ctx.strokeStyle = primaryColor;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.lineWidth = 5.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, hipY);
+        ctx.lineTo(cx - legSwing * 0.65, hipY + 9);
+        ctx.lineTo(cx - legSwing, bottomY - 1);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(cx, hipY);
+        ctx.lineTo(cx + legSwing * 0.65, hipY + 9);
+        ctx.lineTo(cx + legSwing, bottomY - 1);
+        ctx.stroke();
+
+        const lean = f.dashTimer > 0 ? dir * 7 : (isMoving ? dir * 2.5 : 0);
+        const topX = cx + lean;
+
+        ctx.lineWidth = 6.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, hipY);
+        ctx.lineTo(topX, shoulderY);
+        ctx.stroke();
+
+        ctx.fillStyle = primaryColor;
+        ctx.beginPath();
+        ctx.arc(topX, headY, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(topX + (dir === 1 ? 1 : -9), headY - 3.5, 8, 5, 2.5);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(topX + (dir === 1 ? 5.5 : -5.5), headY - 1, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        const handX = topX + dir * 10;
+        const handY = shoulderY + 4;
+        ctx.strokeStyle = primaryColor;
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(topX, shoulderY + 1);
+        ctx.lineTo(handX, handY);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(handX, handY);
+        ctx.rotate(dir === 1 ? 0 : Math.PI);
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.roundRect(-3, -4.5, 22, 7.5, 2.5);
+        ctx.fill();
+        ctx.fillStyle = f.weapon.color;
+        ctx.beginPath();
+        ctx.roundRect(3, -3, 14, 3.5, 1.5);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-1, 2, 4, 6);
+        ctx.restore();
+
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(f.name, topX, headY - 16);
+        ctx.restore();
+      }
+
+      function drawArena() {
+        const ctx = els.arenaCanvas.getContext('2d');
+        const w = world.width, h = world.height;
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let gx = 0; gx < w; gx += 48) { ctx.moveTo(gx, 0); ctx.lineTo(gx, h); }
+        for (let gy = 0; gy < h; gy += 48) { ctx.moveTo(0, gy); ctx.lineTo(w, gy); }
+        ctx.stroke();
+
+        world.platforms.forEach(plat => {
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 6);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, world.groundY, w, h - world.groundY);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, world.groundY);
+        ctx.lineTo(w, world.groundY);
+        ctx.stroke();
+
+        world.fighters.forEach(f => drawFighter(ctx, f));
+        world.projectiles.forEach(pr => {
+          ctx.fillStyle = pr.color;
+          ctx.beginPath();
+          ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        world.particles.forEach(pt => {
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      function beginBattleNow() {
+        clearAllInputStates();
+        state.screen = 'battle';
+        state.matchEnded = false;
+        els.matchEndOverlay.classList.add('hidden');
+        els.menuScreen.classList.add('hidden');
+        els.battleScreen.classList.remove('hidden');
+        els.battleScreen.classList.add('flex');
+        resizeArenaCanvas();
+        const isBot = state.mode === 'bot';
+        const p2Weapon = isBot ? state.botRolledWeaponId : state.p2WeaponId;
+        world.fighters = [createFighter(1, false, state.p1Color, state.p1WeaponId), createFighter(2, isBot, state.p2Color, p2Weapon)];
+        world.projectiles = [];
+        world.particles = [];
+        world.aiTimer = 0;
+        updateHudBars();
+      }
+
+      function executeMatchFlow() {
+        clearAllInputStates();
+        if (state.mode === 'bot') runPreBattleWheel(() => beginBattleNow());
+        else beginBattleNow();
+      }
+
+      function startMatchFlow() {
+        SoundEngine.unlock();
+        SoundEngine.click();
+        executeMatchFlow();
+      }
+
+      function returnToMenu() {
+        clearWheelTimers();
+        cancelAdModal();
+        closeNamePrompt();
+        clearAllInputStates();
+        state.screen = 'menu';
+        state.matchEnded = false;
+        els.wheelOverlay.classList.add('hidden');
+        els.matchEndOverlay.classList.add('hidden');
+        els.battleScreen.classList.add('hidden');
+        els.battleScreen.classList.remove('flex');
+        els.menuScreen.classList.remove('hidden');
+        renderUI();
+      }
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundEngine.click();
+          state.lang = btn.dataset.lang;
+          savePersistentState();
+          renderUI();
+        });
+      });
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundEngine.click();
+          state.mode = btn.dataset.mode;
+          showColorNotice('');
+          if (state.mode === 'bot') {
+            if (state.p1Color.toLowerCase() === PURE_RED) state.p2Color = PURE_BLUE;
+            else if (state.p1Color.toLowerCase() === PURE_BLUE) state.p2Color = PURE_RED;
+            else if (state.p1Color.toLowerCase() === state.p2Color.toLowerCase()) state.p2Color = PURE_RED;
+          } else if (state.p1Color.toLowerCase() === state.p2Color.toLowerCase()) {
+            state.p2Color = state.p1Color.toLowerCase() === PURE_RED ? PURE_BLUE : PURE_RED;
+          }
+          savePersistentState();
+          renderUI();
+          if (state.mode === 'local2p' && state.hasSeenWelcomeName) {
+            openNamePrompt('local2p');
+          }
+        });
+      });
+
+      els.botDifficultyInline.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundEngine.click();
+          state.botDifficulty = btn.dataset.diff;
+          savePersistentState();
+          renderBotDifficultyInline();
+        });
+      });
+
+      function requestPaidRenameP1() {
+        SoundEngine.unlock();
+        const t = I18N[state.lang] || I18N.ru;
+        if (state.coins < RENAME_COST) {
+          SoundEngine.hit();
+          showColorNotice(t.notEnoughCoinsName);
+          return;
+        }
+        showColorNotice('');
+        SoundEngine.click();
+        openNamePrompt('paid_rename');
+      }
+
+      els.p1RenameBtn.addEventListener('click', requestPaidRenameP1);
+      els.p1NameInput.addEventListener('click', () => {
+        if (state.mode === 'bot' && state.hasSeenWelcomeName) {
+          requestPaidRenameP1();
+        }
+      });
+
+      function syncFighterNames() {
+        if (state.mode === 'bot' && state.hasSeenWelcomeName) {
+          els.p1NameInput.value = state.p1Name;
+          return;
+        }
+        state.p1Name = els.p1NameInput.value.slice(0, 18);
+        state.p2Name = els.p2NameInput.value.slice(0, 18);
+        savePersistentState();
+      }
+
+      // Connect name inputs in menu and main action buttons
+      els.p1NameInput.addEventListener('input', syncFighterNames);
+      els.p2NameInput.addEventListener('input', syncFighterNames);
+      els.playBtn.addEventListener('click', startMatchFlow);
+      els.hudRestartBtn.addEventListener('click', startMatchFlow);
+      els.rematchBtn.addEventListener('click', startMatchFlow);
+      els.hudMenuBtn.addEventListener('click', () => { SoundEngine.click(); returnToMenu(); });
+      els.backToMenuBtn.addEventListener('click', () => { SoundEngine.click(); returnToMenu(); });
+
+      els.promptCancelBtn.addEventListener('click', () => {
+        SoundEngine.click();
+        if (!state.hasSeenWelcomeName) return;
+        closeNamePrompt();
+      });
+
+      els.promptConfirmBtn.addEventListener('click', () => {
+        SoundEngine.click();
+        const t = I18N[state.lang] || I18N.ru;
+        const p1Val = els.promptP1Input.value.trim().slice(0, 18) || t.p1Name;
+
+        if (state.pendingNameAction === 'paid_rename') {
+          if (state.coins < RENAME_COST) {
+            showColorNotice(t.notEnoughCoinsName);
+            closeNamePrompt();
+            return;
+          }
+          state.coins -= RENAME_COST;
+          state.p1Name = p1Val;
+          els.p1NameInput.value = p1Val;
+          showColorNotice('');
+          savePersistentState();
+          renderUI();
+          closeNamePrompt();
+          return;
+        }
+
+        state.p1Name = p1Val;
+        els.p1NameInput.value = p1Val;
+        if (state.mode === 'local2p') {
+          const p2Val = els.promptP2Input.value.trim().slice(0, 18) || t.p2Name;
+          state.p2Name = p2Val;
+          els.p2NameInput.value = p2Val;
+        }
+        state.hasSeenWelcomeName = true;
+        showColorNotice('');
+        savePersistentState();
+        renderUI();
+        closeNamePrompt();
+        if (state.pendingNameAction === 'start') {
+          executeMatchFlow();
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const active = document.activeElement;
+        if (active === els.p1NameInput || active === els.p2NameInput || active === els.promptP1Input || active === els.promptP2Input) return;
+        if (state.screen === 'wheel' && e.code === 'Space') { e.preventDefault(); return; }
+        keysDown.add(e.code);
+        if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && state.screen === 'battle') e.preventDefault();
+      });
+      window.addEventListener('keyup', (e) => keysDown.delete(e.code));
+      els.arenaCanvas.addEventListener('mousedown', (e) => { if (e.button === 0 && state.screen === 'battle') mouseAttackHeld = true; });
+      window.addEventListener('mouseup', () => { mouseAttackHeld = false; });
+
+      function updateStickFromPoint(clientX, clientY) {
+        const rect = els.stickZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+        const maxRadius = Math.max(24, rect.width * 0.35);
+        let dx = clientX - cx, dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxRadius) { dx = (dx / dist) * maxRadius; dy = (dy / dist) * maxRadius; }
+        els.stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        touchState.moveX = Math.max(-1, Math.min(1, dx / maxRadius));
+
+        const normY = dy / maxRadius;
+        if (normY < -0.58) {
+          if (!stickJumpTriggered) {
+            stickJumpTriggered = true;
+            const f1 = world.fighters[0];
+            if (f1 && state.screen === 'battle' && !state.matchEnded) triggerJump(f1);
+          }
+        } else if (normY > -0.25) {
+          stickJumpTriggered = false;
+        }
+      }
+
+      function resetStick() {
+        stickPointerId = null;
+        stickJumpTriggered = false;
+        touchState.moveX = 0;
+        els.stickKnob.style.transform = 'translate(0px, 0px)';
+      }
+
+      function syncTouchActionState() {
+        const currentAction = singleActiveAction;
+        const jump = currentAction === 'jump';
+        const dash = currentAction === 'dash';
+        const attack = currentAction === 'attack';
+        touchState.jump = jump;
+        touchState.dash = dash;
+        touchState.attack = attack;
+        els.touchJumpBtn.classList.toggle('touch-btn-active', jump);
+        els.touchDashBtn.classList.toggle('touch-btn-active', dash);
+        els.touchAttackBtn.classList.toggle('touch-btn-active', attack);
+      }
+
+      function bindActionButton(btn, action) {
+        const onDown = (e) => {
+          if (state.screen !== 'battle') return;
+          e.preventDefault(); e.stopPropagation();
+          SoundEngine.unlock();
+          if (singleActiveAction && singleActiveAction !== action) return;
+          if (typeof btn.setPointerCapture === 'function') { try { btn.setPointerCapture(e.pointerId); } catch (err) {} }
+          activeTouchButtons.set(e.pointerId, action);
+          singleActiveAction = action;
+          syncTouchActionState();
+        };
+        const onRelease = (e) => {
+          if (!activeTouchButtons.has(e.pointerId)) return;
+          e.preventDefault();
+          const releasedAction = activeTouchButtons.get(e.pointerId);
+          activeTouchButtons.delete(e.pointerId);
+          if (typeof btn.releasePointerCapture === 'function') { try { btn.releasePointerCapture(e.pointerId); } catch (err) {} }
+          if (singleActiveAction === releasedAction) {
+            const nextEntry = activeTouchButtons.values().next();
+            singleActiveAction = nextEntry.done ? null : nextEntry.value;
+          }
+          syncTouchActionState();
+        };
+        btn.addEventListener('pointerdown', onDown, { passive: false });
+        btn.addEventListener('pointerup', onRelease, { passive: false });
+        btn.addEventListener('pointercancel', onRelease, { passive: false });
+        btn.addEventListener('lostpointercapture', onRelease);
+      }
+
+      els.stickZone.addEventListener('pointerdown', (e) => {
+        if (state.screen !== 'battle' || stickPointerId !== null) return;
+        e.preventDefault(); e.stopPropagation();
+        SoundEngine.unlock();
+        stickPointerId = e.pointerId;
+        if (typeof els.stickZone.setPointerCapture === 'function') { try { els.stickZone.setPointerCapture(e.pointerId); } catch (err) {} }
+        updateStickFromPoint(e.clientX, e.clientY);
+      }, { passive: false });
+
+      els.stickZone.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== stickPointerId) return;
+        e.preventDefault();
+        updateStickFromPoint(e.clientX, e.clientY);
+      }, { passive: false });
+
+      const releaseStickPointer = (e) => {
+        if (e.pointerId !== stickPointerId) return;
+        if (typeof els.stickZone.releasePointerCapture === 'function') { try { els.stickZone.releasePointerCapture(e.pointerId); } catch (err) {} }
+        resetStick();
+      };
+      els.stickZone.addEventListener('pointerup', releaseStickPointer);
+      els.stickZone.addEventListener('pointercancel', releaseStickPointer);
+      els.stickZone.addEventListener('lostpointercapture', releaseStickPointer);
+
+      bindActionButton(els.touchJumpBtn, 'jump');
+      bindActionButton(els.touchDashBtn, 'dash');
+      bindActionButton(els.touchAttackBtn, 'attack');
+
+      function bindDualStick(zoneEl, knobEl, tracker, fighterIndex) {
+        function update(clientX, clientY) {
+          const rect = zoneEl.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+          const maxRadius = Math.max(18, rect.width * 0.34);
+          let dx = clientX - cx, dy = clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxRadius) { dx = (dx / dist) * maxRadius; dy = (dy / dist) * maxRadius; }
+          knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+          tracker.moveX = Math.max(-1, Math.min(1, dx / maxRadius));
+
+          const normY = dy / maxRadius;
+          if (normY < -0.6) {
+            if (!tracker.stickJumpTriggered) {
+              tracker.stickJumpTriggered = true;
+              const fighter = world.fighters[fighterIndex];
+              if (fighter && state.screen === 'battle' && !state.matchEnded) triggerJump(fighter);
+            }
+          } else if (normY > -0.25) {
+            tracker.stickJumpTriggered = false;
+          }
+        }
+        function reset() {
+          tracker.stickPointerId = null;
+          tracker.stickJumpTriggered = false;
+          tracker.moveX = 0;
+          knobEl.style.transform = 'translate(0px, 0px)';
+        }
+        zoneEl.addEventListener('pointerdown', (e) => {
+          if (state.screen !== 'battle' || tracker.stickPointerId !== null) return;
+          e.preventDefault(); e.stopPropagation();
+          SoundEngine.unlock();
+          tracker.stickPointerId = e.pointerId;
+          if (typeof zoneEl.setPointerCapture === 'function') { try { zoneEl.setPointerCapture(e.pointerId); } catch (err) {} }
+          update(e.clientX, e.clientY);
+        }, { passive: false });
+        zoneEl.addEventListener('pointermove', (e) => {
+          if (e.pointerId !== tracker.stickPointerId) return;
+          e.preventDefault();
+          update(e.clientX, e.clientY);
+        }, { passive: false });
+        const release = (e) => {
+          if (e.pointerId !== tracker.stickPointerId) return;
+          if (typeof zoneEl.releasePointerCapture === 'function') { try { zoneEl.releasePointerCapture(e.pointerId); } catch (err) {} }
+          reset();
+        };
+        zoneEl.addEventListener('pointerup', release);
+        zoneEl.addEventListener('pointercancel', release);
+        zoneEl.addEventListener('lostpointercapture', release);
+      }
+
+      function bindDualButtons(tracker, jumpBtn, dashBtn, attackBtn) {
+        function sync() {
+          const currentAction = tracker.activeAction;
+          const jump = currentAction === 'jump';
+          const dash = currentAction === 'dash';
+          const attack = currentAction === 'attack';
+          tracker.jump = jump;
+          tracker.dash = dash;
+          tracker.attack = attack;
+          jumpBtn.classList.toggle('touch-btn-active', jump);
+          dashBtn.classList.toggle('touch-btn-active', dash);
+          attackBtn.classList.toggle('touch-btn-active', attack);
+        }
+        function attach(btn, action) {
+          btn.addEventListener('pointerdown', (e) => {
+            if (state.screen !== 'battle') return;
+            e.preventDefault(); e.stopPropagation();
+            SoundEngine.unlock();
+            if (tracker.activeAction && tracker.activeAction !== action) return;
+            if (typeof btn.setPointerCapture === 'function') { try { btn.setPointerCapture(e.pointerId); } catch (err) {} }
+            tracker.buttons.set(e.pointerId, action);
+            tracker.activeAction = action;
+            sync();
+          }, { passive: false });
+          const release = (e) => {
+            if (!tracker.buttons.has(e.pointerId)) return;
+            e.preventDefault();
+            const releasedAction = tracker.buttons.get(e.pointerId);
+            tracker.buttons.delete(e.pointerId);
+            if (typeof btn.releasePointerCapture === 'function') { try { btn.releasePointerCapture(e.pointerId); } catch (err) {} }
+            if (tracker.activeAction === releasedAction) {
+              const nextEntry = tracker.buttons.values().next();
+              tracker.activeAction = nextEntry.done ? null : nextEntry.value;
+            }
+            sync();
+          };
+          btn.addEventListener('pointerup', release, { passive: false });
+          btn.addEventListener('pointercancel', release, { passive: false });
+          btn.addEventListener('lostpointercapture', release);
+        }
+        attach(jumpBtn, 'jump');
+        attach(dashBtn, 'dash');
+        attach(attackBtn, 'attack');
+      }
+
+      bindDualStick(els.p1StickZone, els.p1StickKnob, p1Touch, 0);
+      bindDualStick(els.p2StickZone, els.p2StickKnob, p2Touch, 1);
+      bindDualButtons(p1Touch, els.p1TouchJumpBtn, els.p1TouchDashBtn, els.p1TouchAttackBtn);
+      bindDualButtons(p2Touch, els.p2TouchJumpBtn, els.p2TouchDashBtn, els.p2TouchAttackBtn);
+
+      window.addEventListener('blur', clearAllInputStates);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllInputStates(); });
+      let resizeRafId = null;
+      window.addEventListener('resize', () => {
+        if (state.screen !== 'battle') return;
+        if (resizeRafId) return;
+        resizeRafId = requestAnimationFrame(() => {
+          resizeRafId = null;
+          resizeArenaCanvas();
+        });
+      });
+      window.addEventListener('orientationchange', () => {
+        if (state.screen !== 'battle') return;
+        setTimeout(() => resizeArenaCanvas(), 120);
+      });
+
+      let lastFrameTime = performance.now();
+      function mainLoop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+        if (state.screen === 'battle') { updateBattle(dt); drawArena(); }
+        requestAnimationFrame(mainLoop);
+      }
+
+      renderUI();
+      if (!state.hasSeenWelcomeName || !state.p1Name) {
+        openNamePrompt('welcome');
+      }
+      requestAnimationFrame(mainLoop);
+    })();
+  </script>
+</body>
+</html>
