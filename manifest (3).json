@@ -1,0 +1,13 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "1v1 duel arena",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Арена дуэлей 1 на 1",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "id": "/1v1-duel-arena/",
+  "description": "Тактическая дуэль 1 на 1 — против бота и на двоих"
+}
